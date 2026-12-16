@@ -95,6 +95,8 @@ export const DesignSpecSchema = z.object({
   frontNumber: z.boolean(),
   /** Collar style; when missing, the product's own cut (V-neck for football, round otherwise). */
   collar: z.enum(["round", "v", "polo", "mandarin"]).optional(),
+  /** Sleeve style; when missing, the product's own cut (sleeveless for kabaddi, short otherwise). */
+  sleeve: z.enum(["short", "cap", "sleeveless"]).optional(),
   previewName: z.string().max(14),
   previewNumber: z.string().max(3),
   text: TextStyleSchema,
@@ -112,6 +114,21 @@ export const COLLAR_TYPES: { id: CollarType; label: string }[] = [
   { id: "mandarin", label: "Mandarin" },
 ];
 
+export type SleeveType = NonNullable<DesignSpec["sleeve"]>;
+
+export const SLEEVE_TYPES: { id: SleeveType; label: string }[] = [
+  { id: "short", label: "Short" },
+  { id: "cap", label: "Cap" },
+  { id: "sleeveless", label: "Sleeveless" },
+];
+
+/** The sleeves a design is shown and printed with. */
+export function sleeveOf(spec: Pick<DesignSpec, "sleeve" | "productId">): SleeveType {
+  if (spec.sleeve) return spec.sleeve;
+  const p = PRODUCTS.find((x) => x.id === spec.productId);
+  return p?.cut === "Sleeveless" ? "sleeveless" : "short";
+}
+
 /** The collar a design is shown and printed with. */
 export function collarOf(spec: Pick<DesignSpec, "collar" | "productId">): CollarType {
   return spec.collar ?? (spec.productId === "football-v" ? "v" : "round");
@@ -128,10 +145,10 @@ export const PRODUCTS = [
 
 export type SportName = (typeof PRODUCTS)[number]["sport"];
 
-/** Parts a cut actually has: sleeveless cuts have no sleeves. */
-export function partsFor(productId: string): PartId[] {
-  const p = PRODUCTS.find((x) => x.id === productId) ?? PRODUCTS[0];
-  return p.cut === "Sleeveless" ? PART_IDS.filter((id) => id !== "sleeveLeft" && id !== "sleeveRight") : [...PART_IDS];
+/** Parts a design actually has: sleeveless designs have no sleeves. Accepts a design, or a product id (its default sleeves). */
+export function partsFor(spec: string | Pick<DesignSpec, "sleeve" | "productId">): PartId[] {
+  const s = typeof spec === "string" ? sleeveOf({ productId: spec }) : sleeveOf(spec);
+  return s === "sleeveless" ? PART_IDS.filter((id) => id !== "sleeveLeft" && id !== "sleeveRight") : [...PART_IDS];
 }
 
 export function sportOf(productId: string): SportName {

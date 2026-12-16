@@ -1,5 +1,5 @@
 import { armpitV, partOutline } from "./garment-data";
-import type { BodyType, PartId, Size } from "./design";
+import type { BodyType, PartId, Size, SleeveType } from "./design";
 
 /**
  * Size chart and graded cut pieces.
@@ -35,13 +35,13 @@ export const SIZE_CHART: Record<BodyType, Record<Size, SizeRow>> = {
 const SPAN: Partial<Record<PartId, number>> = { front: Math.PI, back: Math.PI, sideLeft: 0.8, sideRight: 0.8 };
 
 /** Size of a part's whole artwork canvas, in cm, for a given size. */
-export function canvasCm(body: BodyType, part: PartId, size: Size) {
+export function canvasCm(body: BodyType, part: PartId, size: Size, sleeve: SleeveType = "short") {
   const s = SIZE_CHART[body][size];
   if (part === "collar") return { w: s.chest * 0.42, h: 4 };
   // set-in sleeve: around the arm, and from the top of the sleeve cap down to the cuff
   if (part === "sleeveLeft" || part === "sleeveRight") return { w: s.chest * 0.4, h: s.sleeve * 1.1 };
   const span = SPAN[part]!;
-  const h = part === "sideLeft" || part === "sideRight" ? s.length * armpitV(body) : s.length;
+  const h = part === "sideLeft" || part === "sideRight" ? s.length * armpitV(body, sleeve) : s.length;
   return { w: (span / (2 * Math.PI)) * s.chest, h };
 }
 
@@ -71,9 +71,9 @@ function polygonArea(pts: [number, number][]) {
   return Math.abs(a) / 2;
 }
 
-export function cutPiece(body: BodyType, part: PartId, size: Size): CutPiece {
-  const canvas = canvasCm(body, part, size);
-  const uv = partOutline(part, body);
+export function cutPiece(body: BodyType, part: PartId, size: Size, sleeve: SleeveType = "short"): CutPiece {
+  const canvas = canvasCm(body, part, size, sleeve);
+  const uv = partOutline(part, body, sleeve);
   const xs = uv.map(([u]) => u * canvas.w);
   const ys = uv.map(([, v]) => v * canvas.h);
   const minX = Math.min(...xs), maxX = Math.max(...xs);

@@ -3,11 +3,12 @@
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { KitLoomLogo } from "@/components/Brand";
-import { ExportSvg, SaveOpen } from "@/components/designer/DesignActions";
+import { TopBar, DesignTitle } from "@/components/app/TopBar";
+import { ExportSvg, useDesignFiles } from "@/components/designer/DesignActions";
+import { Icon } from "@/components/ui/Icon";
 import { PRIMARY_TOOLS, SECONDARY_TOOLS, ToolPanel, type ToolId } from "@/components/designer/ToolPanels";
 import type { View } from "@/components/designer/JerseyViewer";
-import { COLLAR_TYPES, PART_LABEL, PRODUCTS, collarOf, partsFor, type PartId } from "@/lib/design";
+import { COLLAR_TYPES, PART_LABEL, PRODUCTS, SLEEVE_TYPES, collarOf, partsFor, sleeveOf, type PartId } from "@/lib/design";
 import { deliveryRange, factoryPrice, useFactory } from "@/lib/factory";
 import { useOverlaySync } from "@/lib/overlays";
 import { fetchDesign } from "@/lib/designs-api";
@@ -33,6 +34,7 @@ export default function DesignPage() {
   const [viewer, setViewer] = useState(false);
   const [embed, setEmbed] = useState(false);
   const [linkMsg, setLinkMsg] = useState("");
+  const files = useDesignFiles(design, (d) => update(d));
   const setVenue = (v: boolean) => setPrefs({ venueBackground: v });
 
   const player = useMemo(
@@ -88,12 +90,13 @@ export default function DesignPage() {
 
   // a sleeveless cut has no sleeves to select
   useEffect(() => {
-    if (!partsFor(design.productId).includes(part)) setPart("front");
+    if (!partsFor(design).includes(part)) setPart("front");
   }, [design.productId, part]);
 
   if (!hydrated) return null;
 
   const product = PRODUCTS.find((p) => p.id === design.productId) ?? PRODUCTS[0];
+  const shareUrl = `https://wa.me/?text=${encodeURIComponent(`Check our new ${product.sport} kit and add your name, number and size: ${window.location.origin}/roster`)}`;
 
   if (viewer)
     return (
@@ -131,82 +134,54 @@ export default function DesignPage() {
     // Desktop: the page is exactly one screen tall; the sidebar and the stage scroll or scale inside it.
     // Phones: the 3D stage comes first at a fixed share of the screen, the tools follow and the page scrolls.
     <div className="flex min-h-dvh flex-col bg-chalk md:h-dvh md:overflow-hidden">
-      <header className="relative z-20 flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-line bg-white px-3 py-2.5 sm:px-5">
-        <div className="flex min-w-[min(100%,15rem)] flex-1 items-center gap-3">
-          <Link href="/" aria-label={`${factory.name} home`} className="flex shrink-0 items-center gap-2.5">
-            {factory.logoDataUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={factory.logoDataUrl} alt={factory.name} className="h-8 w-auto" />
-            ) : (
-              <KitLoomLogo />
-            )}
-            {factory.logoDataUrl && <span className="font-display text-[17px] font-bold">{factory.name}</span>}
-          </Link>
-          <span className="h-6 w-px shrink-0 bg-line max-sm:hidden" />
-          <div className="flex min-w-0 flex-col">
-            <input
-              aria-label="Design name"
-              value={`${design.teamName}`}
-              onChange={(e) => update({ teamName: e.target.value })}
-              className="w-full min-w-0 max-w-56 truncate rounded px-1 text-[15px] font-semibold hover:bg-gray-50"
-            />
-            <span className="truncate px-1 text-xs text-gray-600">
-              <select
-                aria-label="Jersey cut"
-                value={design.productId}
-                onChange={(e) => update({ productId: e.target.value })}
-                className="bg-transparent"
-              >
-                {PRODUCTS.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.sport} · {p.cut}
-                  </option>
-                ))}
-              </select>{" "}
-              · <span className={savedAt ? "kl-stitch" : ""} key={savedAt ?? 0}>Saved</span>
+      <TopBar
+        product="jersey"
+        title={
+          <DesignTitle value={design.teamName} onChange={(v) => update({ teamName: v })} label="Design name">
+            <select aria-label="Jersey cut" value={design.productId} onChange={(e) => update({ productId: e.target.value })} className="min-w-0 truncate bg-transparent hover:text-ink">
+              {PRODUCTS.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.sport} · {p.cut}
+                </option>
+              ))}
+            </select>
+            <span aria-hidden="true">·</span>
+            <span className={`flex shrink-0 items-center gap-1 ${savedAt ? "kl-stitch" : ""}`} key={savedAt ?? 0}>
+              <span className="h-1.5 w-1.5 rounded-full bg-teal" aria-hidden="true" />
+              Autosaved
             </span>
-          </div>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-1.5 sm:gap-2">
-          <Link href="/how-to" className="flex h-10 items-center rounded-lg px-3 text-sm font-medium text-slate-700 hover:bg-slate-100 max-sm:hidden">
-            How to
-          </Link>
-          <Link href="/settings" aria-label="Settings" title="Settings" className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-white hover:bg-slate-50">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg>
-          </Link>
-          <span className="h-6 w-px bg-line max-sm:hidden" />
-          <button type="button" aria-label="Undo" onClick={undo} disabled={!history.past.length} className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-white disabled:opacity-40">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2" aria-hidden="true"><path d="M9 14 4 9l5-5" /><path d="M4 9h11a5 5 0 0 1 0 10h-3" /></svg>
-          </button>
-          <button type="button" aria-label="Redo" onClick={redo} disabled={!history.future.length} className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-white disabled:opacity-40">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2" aria-hidden="true"><path d="m15 14 5-5-5-5" /><path d="M20 9H9a5 5 0 0 0 0 10h3" /></svg>
-          </button>
-          <SaveOpen design={design} onLoad={(d) => update(d)} />
-          <button
-            type="button"
-            onClick={() => setViewer(true)}
-            title="Viewer mode: show only the 3D jersey (Esc to exit)"
-            className="flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium hover:bg-slate-50 sm:px-4"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
-            <span className="max-xl:hidden">Viewer mode</span>
-            <span className="sr-only xl:hidden">Viewer mode</span>
-          </button>
-          <button type="button" onClick={() => setView(view === "back" ? "front" : "back")} className="h-10 rounded-lg border border-line bg-white px-3 text-sm font-medium sm:px-4">
-            Preview<span className="max-2xl:hidden"> names &amp; numbers</span>
-          </button>
-          <a
-            href={`https://wa.me/?text=${encodeURIComponent(`Check our new ${product.sport} kit and add your name, number and size: ${typeof window !== "undefined" ? window.location.origin : ""}/roster`)}`}
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Share on WhatsApp"
-            className="flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium sm:px-4"
-          >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2" aria-hidden="true"><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" /></svg>
-            <span className="max-md:hidden">Share on WhatsApp</span>
-          </a>
-        </div>
-      </header>
+          </DesignTitle>
+        }
+        groups={[
+          [
+            { id: "undo", label: "Undo", icon: "undo", onClick: undo, disabled: !history.past.length, shortcut: "Ctrl+Z" },
+            { id: "redo", label: "Redo", icon: "redo", onClick: redo, disabled: !history.future.length, shortcut: "Ctrl+Y" },
+          ],
+          [
+            {
+              id: "save",
+              label: files.state === "saving" ? "Saving…" : files.state === "saved" ? "Saved" : "Save",
+              icon: files.state === "saved" ? "saved" : "save",
+              onClick: files.save,
+              disabled: files.state === "saving",
+              active: files.state === "saved",
+              hint: files.state === "saved" ? files.msg : "Save to the server",
+              labelFrom: "xl",
+            },
+            { id: "open", label: "Open", icon: "folder", onClick: files.open, hint: "Saved designs", fold: "md", labelFrom: "2xl" },
+          ],
+          [
+            { id: "preview", label: "Preview names & numbers", icon: "shirtBack", onClick: () => setView(view === "back" ? "front" : "back"), active: view === "back", fold: "lg" },
+            { id: "viewer", label: "Viewer mode", icon: "eye", onClick: () => setViewer(true), hint: "Only the 3D jersey · Esc to exit", fold: "lg" },
+            { id: "share", label: "Share on WhatsApp", icon: "whatsapp", href: shareUrl, external: true, hint: "Send the roster link to the team", fold: "lg", labelFrom: "2xl" },
+          ],
+          [
+            { id: "help", label: "How to", icon: "help", href: "/how-to", fold: "xl" },
+            { id: "settings", label: "Settings", icon: "settings", href: "/settings", fold: "xl" },
+          ],
+        ]}
+      />
+      {files.dialog}
       {linkMsg && (
         <p role="alert" className="m-0 border-b border-line bg-red-50 px-5 py-2 text-sm text-red-800">
           {linkMsg}
@@ -217,44 +192,59 @@ export default function DesignPage() {
         {/* 3D stage: second column on desktop, first on phones */}
         <main className="flex min-h-0 min-w-0 flex-col bg-stage md:order-2">
           <div role="toolbar" aria-label="Preview options" className="flex shrink-0 flex-wrap items-center gap-2 border-b border-line bg-white px-3 py-2 sm:px-4">
-            <div role="group" aria-label="Body type" className="flex rounded-lg border border-gray-300 bg-white p-0.5">
+            <div role="group" aria-label="Body type" className="flex rounded-lg bg-slate-100 p-0.5">
               {(["male", "female"] as const).map((b) => (
                 <button
                   key={b}
                   type="button"
                   aria-pressed={design.bodyType === b}
                   onClick={() => update({ bodyType: b })}
-                  className={`h-8 rounded-md px-3 text-[13px] font-medium ${design.bodyType === b ? "bg-ink text-white" : "text-ink hover:bg-gray-50"}`}
+                  className={`h-8 rounded-md px-3 text-[13px] font-semibold transition-all ${design.bodyType === b ? "bg-white text-ink shadow-sm" : "text-slate-600 hover:text-ink"}`}
                 >
-                  {b === "male" ? "Men's fit" : "Women's fit"}
+                  {b === "male" ? "Men" : "Women"}
                 </button>
               ))}
             </div>
-            <div role="group" aria-label="Collar type" className="flex items-center rounded-lg border border-gray-300 bg-white p-0.5">
-              <span className="px-2 text-[12px] font-semibold text-gray-600 max-sm:hidden">Collar</span>
-              {COLLAR_TYPES.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  aria-pressed={collarOf(design) === c.id}
-                  onClick={() => update({ collar: c.id })}
-                  className={`h-8 rounded-md px-2.5 text-[12.5px] font-medium ${collarOf(design) === c.id ? "bg-ink text-white" : "text-ink hover:bg-gray-50"}`}
-                >
-                  {c.label}
-                </button>
-              ))}
-            </div>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-1 text-[13px] font-medium">
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={venue} onChange={(e) => setVenue(e.target.checked)} className="h-4 w-4 accent-teal" />
-                Venue background
-              </label>
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={prefs.placementGuides} onChange={(e) => setPrefs({ placementGuides: e.target.checked })} className="h-4 w-4 accent-teal" />
-                Placement guides
-              </label>
-            </div>
-            <span className="ml-auto rounded-md bg-slate-100 px-2.5 py-1 text-[12.5px] text-slate-700">
+            <label className="flex h-9 items-center gap-1 rounded-lg border border-gray-300 bg-white pl-2.5 text-[13px] hover:border-slate-400">
+              <span className="text-slate-500">Collar</span>
+              <select value={collarOf(design)} onChange={(e) => update({ collar: e.target.value as typeof COLLAR_TYPES[number]["id"] })} className="h-full rounded-lg bg-transparent pr-1.5 font-semibold text-ink focus:outline-none">
+                {COLLAR_TYPES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex h-9 items-center gap-1 rounded-lg border border-gray-300 bg-white pl-2.5 text-[13px] hover:border-slate-400">
+              <span className="text-slate-500">Sleeves</span>
+              <select value={sleeveOf(design)} onChange={(e) => update({ sleeve: e.target.value as typeof SLEEVE_TYPES[number]["id"] })} className="h-full rounded-lg bg-transparent pr-1.5 font-semibold text-ink focus:outline-none">
+                {SLEEVE_TYPES.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <span className="mx-0.5 h-6 w-px bg-line max-sm:hidden" />
+            {(
+              [
+                { id: "venue", label: "Venue background", icon: "image", on: venue, set: () => setVenue(!venue) },
+                { id: "guides", label: "Placement guides", icon: "grid", on: prefs.placementGuides, set: () => setPrefs({ placementGuides: !prefs.placementGuides }) },
+              ] as const
+            ).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                aria-pressed={t.on}
+                onClick={t.set}
+                title={t.label}
+                className={`flex h-9 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] font-medium transition-colors ${t.on ? "border-teal/40 bg-teal-soft text-teal-dark" : "border-gray-300 bg-white text-slate-600 hover:text-ink"}`}
+              >
+                <Icon name={t.icon} size={17} />
+                <span className="max-xl:sr-only">{t.label}</span>
+              </button>
+            ))}
+            <span className="ml-auto truncate rounded-md bg-slate-100 px-2.5 py-1 text-[12.5px] text-slate-700 max-xl:hidden">
               Selected: <strong className="text-ink">{PART_LABEL[part]}</strong>
             </span>
           </div>

@@ -73,10 +73,15 @@ KITLOOM_DATA_DIR=/var/kitloom-data   # optional: where saved designs are stored 
 | `/factory/nest` | **Cutting plan**: every piece at each player's size (size chart in `lib/sizing.ts`), nested on the roll width. Shows fabric metres, utilisation and cost. Download print sheets ZIP: a PNG per sheet with cut lines and labels, `cutting_map.svg` (opens in CorelDRAW), `cut_list.csv`, `summary.txt` |
 | `/factory/settings` | **White-label setup**: factory name, logo, "Powered by KitLoom", price tiers, GST, minimum order, delivery days, roll width, fabric ₹/metre, and the colours the factory can print |
 
+### Cap designer (headwear)
+
+`/cap` (also linked as **Caps** in the jersey designer): a structured 6-panel cap in 3D with snapback or closed back. Click a part (front, side or back panels, brim, under brim, top button, strap) to colour it or give it a pattern; upload a front logo, add front and back text (embroidered look), pick the stitching and eyelet colour, and download a PNG. The cap model is built by `npm run models` into `public/models/cap-*.nds` like the jerseys (`lib/cap-model.ts`, build-time only).
+
 ### Designer extras
 
 | Feature | Where |
 | --- | --- |
+| **Sleeves** | Toolbar: Short, Cap (very short sleeve) or Sleeveless (shaped armhole with a trim). Kabaddi starts sleeveless; any kit can switch |
 | **Gradients** | Gradient tab: 2 or 3 colours, linear (any angle) or radial; **Whole kit, seamless** runs one gradient from collar to hem across front, back, side panels and sleeves, matching at every seam |
 | **Your own pattern** | Pattern tab: upload a repeating tile (PNG/JPG); scale and angle apply; transparent areas show the part colour |
 | **Save & Open** | Header: saves the design to the backend (`/api/designs`), Open lists saved designs to load or delete |

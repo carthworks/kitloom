@@ -2,7 +2,7 @@
 
 import * as THREE from "three";
 import { NDSLoader } from "./nds";
-import type { BodyType, CollarType, PartId } from "./design";
+import type { BodyType, CollarType, PartId, SleeveType } from "./design";
 
 /**
  * The app's only source of jersey geometry: encrypted .nds models built by `npm run models`
@@ -17,8 +17,8 @@ const loader = new NDSLoader().setPath(MODEL_PATH).setKey(MODEL_KEY);
 const cache = new Map<string, Promise<GarmentGeometry>>();
 
 /** Loads (once) and returns the jersey for a fit and collar. Geometries are shared: don't dispose them. */
-export function loadGarment(type: BodyType, collar: CollarType): Promise<GarmentGeometry> {
-  const key = `${type}-${collar}`;
+export function loadGarment(type: BodyType, collar: CollarType, sleeve: SleeveType = "short"): Promise<GarmentGeometry> {
+  const key = `${type}-${collar}-${sleeve}`;
   let p = cache.get(key);
   if (!p) {
     p = loader.loadAsync(`${key}.nds`).then(({ parts }) => parts as GarmentGeometry);

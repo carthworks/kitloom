@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Canvas as FabricCanvas, FabricObject } from "fabric";
 import { partOutline } from "@/lib/garment-data";
-import { PART_LABEL, type DesignSpec, type PartId } from "@/lib/design";
+import { PART_LABEL, sleeveOf, type DesignSpec, type PartId } from "@/lib/design";
 import { setOverlay } from "@/lib/overlays";
 import { PART_SIZE, composePart } from "@/lib/painter";
 
@@ -157,14 +157,14 @@ export function FabricEditor({
       ctx.fillStyle = "rgba(17,24,39,0.55)";
       ctx.beginPath();
       ctx.rect(0, 0, box.w, box.h);
-      partOutline(part).forEach(([u, v], i) => (i ? ctx.lineTo(u * box.w, v * box.h) : ctx.moveTo(u * box.w, v * box.h)));
+      partOutline(part, spec.bodyType, sleeveOf(spec)).forEach(([u, v], i) => (i ? ctx.lineTo(u * box.w, v * box.h) : ctx.moveTo(u * box.w, v * box.h)));
       ctx.closePath();
       ctx.fill("evenodd");
       ctx.strokeStyle = "#FF6B2C";
       ctx.lineWidth = Math.max(2, box.w / 300);
       ctx.setLineDash([12, 8]);
       ctx.beginPath();
-      partOutline(part).forEach(([u, v], i) => (i ? ctx.lineTo(u * box.w, v * box.h) : ctx.moveTo(u * box.w, v * box.h)));
+      partOutline(part, spec.bodyType, sleeveOf(spec)).forEach(([u, v], i) => (i ? ctx.lineTo(u * box.w, v * box.h) : ctx.moveTo(u * box.w, v * box.h)));
       ctx.closePath();
       ctx.stroke();
     }

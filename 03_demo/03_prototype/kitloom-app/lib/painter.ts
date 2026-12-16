@@ -1,4 +1,4 @@
-import type { DesignSpec, PartId, ZoneFill } from "./design";
+import { sleeveOf, type DesignSpec, type PartId, type ZoneFill } from "./design";
 import { armpitV } from "./garment-data";
 
 /**
@@ -238,7 +238,7 @@ export function composePart(
   if (!ctx) return;
   const w = canvas.width, h = canvas.height;
   ctx.clearRect(0, 0, w, h);
-  fillPart(ctx, spec.parts[part], w, h, { part, av: armpitV(spec.bodyType) });
+  fillPart(ctx, spec.parts[part], w, h, { part, av: armpitV(spec.bodyType, sleeveOf(spec)) });
   if (overlay) ctx.drawImage(overlay, 0, 0, w, h);
 
   if (part === "front") {
@@ -250,7 +250,7 @@ export function composePart(
     drawText(ctx, spec, player.name.toUpperCase(), w / 2, h * 0.27, h * 0.07);
     drawText(ctx, spec, player.number, w / 2, h * 0.5, h * 0.25);
   }
-  if (opts.guides) drawGuides(ctx, part, w, h);
+  if (opts.guides) drawGuides(ctx, part, w, h, sleeveOf(spec) === "cap" ? 0.45 : 1);
 }
 
 /**
@@ -271,13 +271,15 @@ export const PLACEMENT_ZONES: Partial<Record<PartId, { label: string; box: [numb
   sleeveLeft: [{ label: "SLEEVE PATCH", box: [0.28, 0.3, 0.22, 0.32] }],
 };
 
-function drawGuides(ctx: CanvasRenderingContext2D, part: PartId, w: number, h: number) {
+function drawGuides(ctx: CanvasRenderingContext2D, part: PartId, w: number, h: number, sleeveScale = 1) {
   const zones = PLACEMENT_ZONES[part];
   if (!zones) return;
   const unit = Math.max(w, h) / 1024;
   ctx.save();
   for (const { label, box } of zones) {
-    const [x, y, bw, bh] = [box[0] * w, box[1] * h, box[2] * w, box[3] * h];
+    // cap sleeves use only the top part of the sleeve canvas
+    const ky = part === "sleeveLeft" || part === "sleeveRight" ? sleeveScale : 1;
+    const [x, y, bw, bh] = [box[0] * w, box[1] * h * ky, box[2] * w, box[3] * h * ky];
     ctx.setLineDash([10 * unit, 7 * unit]);
     ctx.lineWidth = 3.5 * unit;
     ctx.strokeStyle = "rgba(0,0,0,0.35)";

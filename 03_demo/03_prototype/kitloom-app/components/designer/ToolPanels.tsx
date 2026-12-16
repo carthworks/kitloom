@@ -187,10 +187,11 @@ function Heading({ title, hint }: { title: string; hint: string }) {
 /** Part chips mirror the click-to-select on the 3D model. */
 export function PartPicker({ part, setPart, mirror, setMirror }: { part: PartId; setPart: (p: PartId) => void; mirror: boolean; setMirror: (m: boolean) => void }) {
   const productId = useKitStore((s) => s.design.productId);
+  const sleeve = useKitStore((s) => s.design.sleeve);
   return (
     <div className="flex flex-col gap-2">
       <div role="group" aria-label="Jersey part" className="flex flex-wrap gap-1.5">
-        {partsFor(productId).map((id) => (
+        {partsFor({ productId, sleeve }).map((id) => (
           <button
             key={id}
             type="button"
@@ -407,7 +408,7 @@ export function ToolPanel({
     case "gradient": {
       const on = z.pattern === "gradient";
       const kit = on && z.gradientSpan === "kit";
-      const bodyParts = partsFor(design.productId).filter((p) => p !== "collar");
+      const bodyParts = partsFor(design).filter((p) => p !== "collar");
       // in whole-kit mode every body panel shares one gradient, so changes go to all of them
       const setG = (patch: Partial<typeof z>) => {
         if (kit) update({ parts: { ...design.parts, ...Object.fromEntries(bodyParts.map((p) => [p, { ...design.parts[p], ...patch }])) } });

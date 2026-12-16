@@ -18,7 +18,7 @@ export async function buildPrintZip(spec: DesignSpec, code: string, multiplier =
     ? spec.roster
     : [{ id: "preview", name: spec.previewName, number: spec.previewNumber, size: "" as const, phone: "", paid: false }];
   const perPlayer = spec.frontNumber ? ["front", "back"] : ["back"];
-  const shared = partsFor(spec.productId).filter((p) => !perPlayer.includes(p));
+  const shared = partsFor(spec).filter((p) => !perPlayer.includes(p));
   const total = shared.length + players.length * perPlayer.length;
   let done = 0;
 

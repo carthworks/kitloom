@@ -1,5 +1,5 @@
 import JSZip from "jszip";
-import { partsFor, type DesignSpec, type PartId, type RosterEntry, type Size } from "./design";
+import { partsFor, sleeveOf, type DesignSpec, type PartId, type RosterEntry, type Size } from "./design";
 import { nest, type NestResult } from "./nesting";
 import { renderPart } from "./overlays";
 import { PART_SIZE } from "./painter";
@@ -60,8 +60,8 @@ export function buildMarker(spec: DesignSpec, opts: MarkerOptions): Marker {
   const pieces: MarkerPiece[] = [];
   players.forEach((p, pi) => {
     const size = (p.size || "M") as Size;
-    for (const part of partsFor(spec.productId)) {
-      const cp = cutPiece(spec.bodyType, part, size);
+    for (const part of partsFor(spec)) {
+      const cp = cutPiece(spec.bodyType, part, size, sleeveOf(spec));
       const personal = part === "back" || (part === "front" && spec.frontNumber);
       pieces.push({
         ...cp,

@@ -22,6 +22,7 @@ import type { BodyType, PartId } from "./design";
  */
 
 export type NeckStyle = "round" | "v" | "polo" | "mandarin";
+export type SleeveStyle = "short" | "cap" | "sleeveless";
 export type GarmentGeometry = Record<PartId, THREE.BufferGeometry>;
 
 type Profile = {
@@ -98,6 +99,9 @@ type Body = {
   AV: number; // armpit height as a fraction of the body (v of the armpit)
   SP: THREE.Vector3; // right shoulder point (top of the armhole)
   capT: number; // arm parameter at the top of the sleeve cap
+  sleeve: SleeveStyle;
+  /** Sleeve canvas length (cap top to cuff of the SHORT sleeve): cap sleeves use the top part of the same canvas, unstretched. */
+  vLen: number;
   arms: Arm[];
 };
 
@@ -105,8 +109,15 @@ type Seg = { A: THREE.Vector3; d: THREE.Vector3; up: THREE.Vector3; L: number; T
 /** S = start (inside the body), J = the bend, C = cuff centre; L = total path length S..C */
 type Arm = { s: 1 | -1; S: THREE.Vector3; J: THREE.Vector3; C: THREE.Vector3; L: number; seg: [Seg, Seg] };
 
-function makeBody(type: BodyType, neck: NeckStyle): Body {
-  const p = PROFILES[type];
+/** Cap sleeve: a very short, slightly flared sleeve that just covers the shoulder, angled further out. */
+function capProfile(p: Profile): Profile {
+  const sl = p.sleeve;
+  return { ...p, sleeve: { ...sl, cap: 0.02, length: 0.05, cuffUp: sl.rUp * 1.06, cuffZ: sl.rZ * 1.08, angle1: 30, angle2: 30 } };
+}
+
+function makeBody(type: BodyType, neck: NeckStyle, sleeve: SleeveStyle = "short"): Body {
+  const base = PROFILES[type];
+  const p = sleeve === "cap" ? capProfile(base) : base;
   const H = p.height;
   const [, rxA, rzA] = p.keys[p.keys.length - 1];
   const a1 = (p.sleeve.angle1 * Math.PI) / 180, a2 = (p.sleeve.angle2 * Math.PI) / 180;
@@ -134,14 +145,36 @@ function makeBody(type: BodyType, neck: NeckStyle): Body {
       ],
     };
   });
-  const b: Body = { p, neck, H, yA, rxA, rzA, AV: yA / H, SP: new THREE.Vector3(spx, spy, 0), capT: 0, arms };
-  b.capT = capT(b);
+  // sleeveless: no sleeves; the armhole is cut a little deeper than a sleeve's armpit
+  const yArm = sleeve === "sleeveless" ? yA - 0.015 : yA;
+  const b: Body = { p, neck, H, yA: yArm, rxA, rzA, AV: yArm / H, SP: new THREE.Vector3(spx, spy, 0), capT: 0, arms: sleeve === "sleeveless" ? [] : arms, sleeve, vLen: 1 };
+  if (b.arms.length) {
+    b.capT = capT(b);
+    if (sleeve === "short") b.vLen = b.arms[0].L - b.capT;
+    else {
+      const ref = makeBody(type, neck, "short");
+      b.vLen = ref.vLen;
+    }
+  }
   return b;
 }
 
-/** v of the armpit for a fit: side panels run from the hem up to here. */
-export function armpitV(type: BodyType) {
-  return makeBody(type, "round").AV;
+/**
+ * Sleeveless armhole: an ellipsoid cut into the side of the body, leaving a shoulder strap.
+ * < 0 inside the opening (removed), > 0 on the garment.
+ */
+function armholeField(b: Body, p: THREE.Vector3) {
+  const s = p.x >= 0 ? 1 : -1;
+  const yc = (b.SP.y + b.yA) / 2 + 0.006;
+  const ay = (b.SP.y - b.yA) / 2 + 0.014;
+  const ax = b.rxA * 0.3, az = b.rzA * 0.7;
+  const dx = (p.x - s * b.rxA * 1.04) / ax, dy = (p.y - yc) / ay, dz = (p.z + 0.004) / az;
+  return (Math.sqrt(dx * dx + dy * dy + dz * dz) - 1) * Math.min(ax, ay, az);
+}
+
+/** v of the armpit for a fit and sleeve style: side panels run from the hem up to here. */
+export function armpitV(type: BodyType, sleeve: SleeveStyle = "short") {
+  return makeBody(type, "round", sleeve).AV;
 }
 
 function ring(b: Body, y: number) {
@@ -235,6 +268,7 @@ function armPoint(b: Body, arm: Arm, T: number, phi: number, lift = 0) {
 
 function bodySdf(b: Body, x: number, y: number, z: number) {
   const t = torsoSdf(b, x, y, z);
+  if (!b.arms.length) return t;
   const a0 = armSdf(b, b.arms[0], x, y, z);
   const a1 = armSdf(b, b.arms[1], x, y, z);
   return smin(smin(t, a0, 0.014), a1, 0.014);
@@ -429,6 +463,7 @@ function edges(b: Body) {
 
 /** > 0 on the sleeves, < 0 on the body: the armhole seam is where sleeve and body meet. */
 function sleeveField(b: Body, p: THREE.Vector3) {
+  if (!b.arms.length) return -1;
   const arm = b.arms[p.x >= 0 ? 0 : 1];
   return torsoSdf(b, p.x, p.y, p.z) - armSdf(b, arm, p.x, p.y, p.z);
 }
@@ -475,8 +510,7 @@ function uvFor(b: Body, part: PartId, p: THREE.Vector3): [number, number] {
       const { t, cu, cz, ru, rz } = armFrame(b, arm, p.x, p.y, p.z);
       const phi = Math.atan2(cz / rz, cu / ru); // 0 = top/outside of the arm, ±PI = underarm seam
       const u = arm.s > 0 ? (phi + Math.PI) / (2 * Math.PI) : (Math.PI - phi) / (2 * Math.PI);
-      const t0 = b.capT;
-      return [u, 1 - (t - t0) / (arm.L - t0)];
+      return [u, 1 - (t - b.capT) / b.vLen];
     }
   }
 }
@@ -563,6 +597,62 @@ function edgeAt(edge: NeckEdge, th: number) {
   return A.p.clone().lerp(B.p, Math.min(1, off / span));
 }
 
+/** The two armhole cut edges (right, left), each sorted by angle around the opening's centre (in the y-z plane). */
+function armholeEdgesOf(b: Body, tris: Tri[]): [NeckEdge, NeckEdge] {
+  const yc = (b.SP.y + b.yA) / 2;
+  const sides: [NeckEdge, NeckEdge] = [[], []];
+  const seen = new Set<string>();
+  for (const t of tris)
+    for (const v of t) {
+      if (Math.abs(armholeField(b, v.p)) > 1e-5) continue;
+      const key = `${v.p.x.toFixed(5)},${v.p.y.toFixed(5)},${v.p.z.toFixed(5)}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      sides[v.p.x >= 0 ? 0 : 1].push({ a: Math.atan2(v.p.z, v.p.y - yc), p: v.p });
+    }
+  sides.forEach((e) => e.sort((m, n) => m.a - n.a));
+  return sides;
+}
+
+/** Binding (rib trim) round a sleeveless armhole, folded over the edge, in the trim colour. */
+function addArmholeBinding(b: Body, edge: NeckEdge, pos: number[], nrm: number[], uv: number[], col: number[], idx: number[]) {
+  if (edge.length < 8) return;
+  const SEG = 120, ROWS = 4, W = 0.016;
+  const start = pos.length / 3;
+  const e = 0.002;
+  for (let i = 0; i <= SEG; i++) {
+    const a = -Math.PI + (i / SEG) * Math.PI * 2;
+    const base = edgeAt(edge, a);
+    const n = surfaceNormal(b, base);
+    // away from the opening, along the surface
+    const g = new THREE.Vector3(
+      armholeField(b, base.clone().setX(base.x + e)) - armholeField(b, base.clone().setX(base.x - e)),
+      armholeField(b, base.clone().setY(base.y + e)) - armholeField(b, base.clone().setY(base.y - e)),
+      armholeField(b, base.clone().setZ(base.z + e)) - armholeField(b, base.clone().setZ(base.z - e)),
+    );
+    g.addScaledVector(n, -g.dot(n)).normalize();
+    for (let r = 0; r <= ROWS; r++) {
+      const t = r / ROWS;
+      const p = base.clone().addScaledVector(g, -0.002 + W * t).addScaledVector(n, 0.0017 + 0.0012 * Math.sin(t * Math.PI));
+      pos.push(p.x, p.y, p.z);
+      nrm.push(n.x, n.y, n.z);
+      uv.push(0.004, 0.5); // plain trim colour
+      const ao = 0.92 + 0.08 * Math.sin(t * Math.PI);
+      col.push(ao, ao, ao);
+    }
+  }
+  const local: number[] = [];
+  for (let i = 0; i < SEG; i++)
+    for (let r = 0; r < ROWS; r++) {
+      const a = start + i * (ROWS + 1) + r, c = a + ROWS + 1;
+      local.push(a, c, a + 1, a + 1, c, c + 1);
+    }
+  const A = new THREE.Vector3().fromArray(pos, local[0] * 3), B = new THREE.Vector3().fromArray(pos, local[1] * 3), C = new THREE.Vector3().fromArray(pos, local[2] * 3);
+  if (B.sub(A).cross(C.sub(A)).dot(new THREE.Vector3().fromArray(nrm, local[0] * 3)) < 0)
+    for (let t = 0; t < local.length; t += 3) [local[t + 1], local[t + 2]] = [local[t + 2], local[t + 1]];
+  idx.push(...local);
+}
+
 /** Polo placket: a strip down the front centre with two buttons, in the trim colour. */
 function addPlacket(b: Body, pos: number[], nrm: number[], uv: number[], col: number[], idx: number[]) {
   const top = b.H - neckDip(b, 0) + 0.004, len = 0.12, hw = 0.018;
@@ -614,7 +704,7 @@ function addPlacket(b: Body, pos: number[], nrm: number[], uv: number[], col: nu
 }
 
 /** Collar band following the neck opening: rib (round or V), polo (stand + fall + placket) or mandarin (stand). */
-function collarGeometry(b: Body, edge?: NeckEdge) {
+function collarGeometry(b: Body, edge?: NeckEdge, armEdges?: [NeckEdge, NeckEdge] | null) {
   const [nx, nz] = b.p.neck;
   const SEG = 128, ROWS = 10, W = b.neck === "v" ? 0.026 : 0.03;
   const style = b.neck;
@@ -699,6 +789,7 @@ function collarGeometry(b: Body, edge?: NeckEdge) {
       for (let t = 0; t < idx.length; t += 3) [idx[t + 1], idx[t + 2]] = [idx[t + 2], idx[t + 1]];
   }
   if (style === "polo") addPlacket(b, pos, nrm, uv, col, idx);
+  if (armEdges) for (const e of armEdges) addArmholeBinding(b, e, pos, nrm, uv, col, idx);
 
   // rib trims on both cuffs, in the trim (collar) colour, like a real set-in sleeve jersey
   const CW = 0.016, CSEG = 72, CROWS = 3;
@@ -751,15 +842,16 @@ function collarGeometry(b: Body, edge?: NeckEdge) {
 }
 
 /** The meshed body with hem and cuffs opened: the same for every collar, so it is built once per fit. */
-const meshCache = new Map<BodyType, Tri[]>();
-function openBody(type: BodyType): Tri[] {
-  const hit = meshCache.get(type);
+const meshCache = new Map<string, Tri[]>();
+function openBody(type: BodyType, sleeve: SleeveStyle): Tri[] {
+  const mkey = `${type}|${sleeve}`;
+  const hit = meshCache.get(mkey);
   if (hit) return hit;
-  const b = makeBody(type, "round");
+  const b = makeBody(type, "round", sleeve);
   const f = (x: number, y: number, z: number) => bodySdf(b, x, y, z);
   const H = 0.0055;
-  const reach = Math.abs(b.arms[0].C.x) + b.p.sleeve.rUp + 0.05;
-  const low = Math.min(-0.045, b.arms[0].C.y - b.p.sleeve.rUp - 0.03);
+  const reach = b.arms.length ? Math.abs(b.arms[0].C.x) + b.p.sleeve.rUp + 0.05 : b.rxA + 0.06;
+  const low = b.arms.length ? Math.min(-0.045, b.arms[0].C.y - b.p.sleeve.rUp - 0.03) : -0.045;
   const depth = b.rzA + b.p.chest + 0.05;
   const { pos, idx } = surfaceNets(f, new THREE.Vector3(-reach, low, -depth), new THREE.Vector3(reach, b.H + 0.03, depth), H);
   relax(pos, idx, 0.45);
@@ -800,21 +892,23 @@ function openBody(type: BodyType): Tri[] {
       const onSleeve = armSdf(b, arm, p.x, p.y, p.z) < torsoSdf(b, p.x, p.y, p.z) - 0.002;
       return t > g.L * 0.4 && radial < b.p.sleeve.rUp * 1.8 && onSleeve ? t - g.L + 0.001 : -1;
     })[0];
-  meshCache.set(type, tris);
+  if (sleeve === "sleeveless") tris = clip(tris, (p) => -armholeField(b, p))[0]; // open the armholes
+  meshCache.set(mkey, tris);
   return tris;
 }
 
 const cache = new Map<string, GarmentGeometry>();
 
-export function buildGarment(type: BodyType, neckStyle: NeckStyle = "round"): GarmentGeometry {
-  const key = `${type}|${neckStyle}`;
+export function buildGarment(type: BodyType, neckStyle: NeckStyle = "round", sleeve: SleeveStyle = "short"): GarmentGeometry {
+  const key = `${type}|${neckStyle}|${sleeve}`;
   const hit = cache.get(key);
   if (hit) return cloneAll(hit);
 
-  const b = makeBody(type, neckStyle);
-  let tris = openBody(type);
+  const b = makeBody(type, neckStyle, sleeve);
+  let tris = openBody(type, sleeve);
   tris = clip(tris, (p) => -neckField(b, p))[0]; // keep everything outside the neck opening
   const edge = neckEdgeOf(b, tris);
+  const armEdges = sleeve === "sleeveless" ? armholeEdgesOf(b, tris) : null;
 
   // cut into parts along the seams: the armholes first, then the side seams
   const [torso, sleeves] = clip(tris, (p) => sleeveField(b, p));
@@ -833,7 +927,7 @@ export function buildGarment(type: BodyType, neckStyle: NeckStyle = "round"): Ga
     sideLeft: toGeometry(b, "sideLeft", sideL),
     sleeveRight: toGeometry(b, "sleeveRight", sleeveR),
     sleeveLeft: toGeometry(b, "sleeveLeft", sleeveL),
-    collar: collarGeometry(b, edge),
+    collar: collarGeometry(b, edge, armEdges),
   };
   // centre vertically around the origin for the camera
   Object.values(geos).forEach((g) => g.translate(0, -b.H / 2, 0));
@@ -849,8 +943,8 @@ function cloneAll(g: GarmentGeometry): GarmentGeometry {
  * Outline of each part in its own panel (0..1 UV space, y down), i.e. the cut piece shape.
  * Drawn in the 2D editor and used by the cutting plan.
  */
-export function partOutline(part: PartId, type: BodyType = "male"): [number, number][] {
-  const b = makeBody(type, "round");
+export function partOutline(part: PartId, type: BodyType = "male", sleeve: SleeveStyle = "short"): [number, number][] {
+  const b = makeBody(type, "round", sleeve);
   const e = edges(b);
   const pts: [number, number][] = [];
   const N = 48;
@@ -896,13 +990,16 @@ export function partOutline(part: PartId, type: BodyType = "male"): [number, num
   if (part === "sleeveLeft" || part === "sleeveRight") {
     // set-in sleeve: a bell-shaped cap (the armhole seam) above a straight cuff
     const arm = b.arms[0];
-    const vAt = (t: number) => 1 - (t - b.capT) / (arm.L - b.capT);
+    if (!arm) return [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const vAt = (t: number) => 1 - (t - b.capT) / b.vLen;
     const M = 64;
     for (let i = 0; i <= M; i++) {
       const phi = -Math.PI + (i / M) * 2 * Math.PI;
       pts.push([(phi + Math.PI) / (2 * Math.PI), 1 - vAt(seamT(b, arm, phi))]);
     }
-    pts.push([1, 1], [0, 1]);
+    // cuff: at the bottom of the canvas for short sleeves, higher up for cap sleeves
+    const cuffY = 1 - vAt(arm.L);
+    pts.push([1, cuffY], [0, cuffY]);
     return pts;
   }
   return [

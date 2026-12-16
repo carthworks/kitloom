@@ -12,8 +12,11 @@ function when(iso: string) {
   return d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-/** Save to the backend, and Open a saved design from it. */
-export function SaveOpen({ design, onLoad }: { design: DesignSpec; onLoad: (d: DesignSpec) => void }) {
+/**
+ * Save to the backend and Open a saved design from it. Returns the two actions (for the top bar)
+ * and the dialog element to render once on the page.
+ */
+export function useDesignFiles(design: DesignSpec, onLoad: (d: DesignSpec) => void) {
   const [state, setState] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [msg, setMsg] = useState("");
   const dialog = useRef<HTMLDialogElement>(null);
@@ -48,23 +51,14 @@ export function SaveOpen({ design, onLoad }: { design: DesignSpec; onLoad: (d: D
     }
   };
 
-  return (
+  const dialogEl = (
     <>
-      <button type="button" onClick={save} disabled={state === "saving"} className={btn} title={msg || "Save this design to the server"}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2" aria-hidden="true"><path d="M5 3h11l3 3v15H5z" /><path d="M8 3v5h8V3M8 21v-7h8v7" /></svg>
-        <span className="max-md:hidden">{state === "saving" ? "Saving…" : state === "saved" ? "Saved ✓" : "Save"}</span>
-        <span className="sr-only" role="status">{state === "error" ? `Save failed: ${msg}` : state === "saved" ? msg : ""}</span>
-      </button>
-      <button type="button" onClick={open} className={btn} title="Open a saved design">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3z" /></svg>
-        <span className="max-md:hidden">Open</span>
-      </button>
       {state === "error" && (
-        <p role="alert" className="m-0 w-full text-[12.5px] text-red-700">
+        <p role="alert" className="fixed left-1/2 top-[4.5rem] z-50 m-0 -translate-x-1/2 rounded-lg bg-red-50 px-4 py-2 text-[13px] text-red-800 shadow-md ring-1 ring-red-200">
           Save failed: {msg}
         </p>
       )}
-
+      <span className="sr-only" role="status">{state === "saved" ? msg : ""}</span>
       <dialog ref={dialog} className="m-auto w-[min(560px,calc(100vw-2rem))] rounded-xl border border-line p-0 shadow-xl backdrop:bg-black/40">
         <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
           <h2 className="m-0 text-lg font-bold">Saved designs</h2>
@@ -125,6 +119,7 @@ export function SaveOpen({ design, onLoad }: { design: DesignSpec; onLoad: (d: D
       </dialog>
     </>
   );
+  return { save, open, state, msg, dialog: dialogEl };
 }
 
 /** Export every cut piece of one size as a true-scale SVG, for a sample size or a roster player. */

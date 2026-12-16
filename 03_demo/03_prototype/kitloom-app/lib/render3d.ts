@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { loadGarment } from "./garment";
-import { collarOf, partsFor, type DesignSpec, type PartId } from "./design";
+import { collarOf, partsFor, sleeveOf, type DesignSpec, type PartId } from "./design";
 import { renderOverlay } from "./overlays";
 import { PART_SIZE, composePart, preloadTiles, type PlayerText } from "./painter";
 
@@ -34,8 +34,8 @@ export async function renderJerseyStills(
   const group = new THREE.Group();
   scene.add(group);
   // same neck as the live designer: V-neck for the football cut
-  const geos = await loadGarment(spec.bodyType, collarOf(spec));
-  const parts = partsFor(spec.productId);
+  const geos = await loadGarment(spec.bodyType, collarOf(spec), sleeveOf(spec));
+  const parts = partsFor(spec);
   await preloadTiles(spec);
   const overlays = new Map<PartId, HTMLCanvasElement | null>();
   for (const p of parts) overlays.set(p, await renderOverlay(p, spec.parts[p].objects));

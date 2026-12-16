@@ -1,6 +1,6 @@
 "use client";
 
-import { PART_LABEL, partsFor, type DesignSpec, type Size } from "./design";
+import { PART_LABEL, partsFor, sleeveOf, type DesignSpec, type Size } from "./design";
 import { renderPart } from "./overlays";
 import { cutPiece } from "./sizing";
 
@@ -17,10 +17,10 @@ export async function buildDesignSvg(
   const { size, player } = opts;
   const roll = Math.max(60, opts.rollWidthCm ?? 160);
   const gap = 2, margin = 2, label = 1.6;
-  const parts = partsFor(spec.productId);
+  const parts = partsFor(spec);
 
   // shelf layout across the roll, tallest pieces first
-  const pieces = parts.map((p) => cutPiece(spec.bodyType, p, size)).sort((a, b) => b.h - a.h);
+  const pieces = parts.map((p) => cutPiece(spec.bodyType, p, size, sleeveOf(spec))).sort((a, b) => b.h - a.h);
   let x = margin, y = margin + 3, rowH = 0;
   const placed = pieces.map((pc) => {
     if (x + pc.w > roll - margin && x > margin) {
