@@ -60,19 +60,19 @@ const STEPS = [
 const FACTORY_FEATURES = [
   {
     title: "White-label on your website",
-    body: "Embed the 3D configurator on your domain or Shopify store with your own pricing tiers and colour palette.",
+    body: "Embed the 3D configurator on your domain or Shopify store with your own pricing tiers, GST, delivery dates, and printable palette.",
   },
   {
-    title: "Eliminate CorelDRAW back-and-forth",
-    body: "No more blurred WhatsApp screenshots or manual name-number retyping. What the captain approves is the exact file you print.",
+    title: "Drop-in CLO3D & Blender .glb cuts",
+    body: "Drop real cloth-simulated .glb jerseys into public/models/ with baked Normal & AO maps—all 7 printable parts stay clickable and live-editable.",
   },
   {
     title: "Cutting plan and fabric costing",
-    body: "Graded pieces for every player, nested on your roll width. Metres, fabric cost, print sheets with cut lines, a CorelDRAW cutting map and a cut list.",
+    body: "Graded pieces for every player (XS–3XL), nested on your roll width. Metres, fabric cost, print sheets with cut lines, a CorelDRAW cutting map and a cut list.",
   },
   {
     title: "Built for Indian clusters",
-    body: "Designed around how sublimation units in Tiruppur, Ludhiana, Jalandhar and Meerut work: your prices, GST, minimum order, delivery time and printable colours.",
+    body: "Designed around how sublimation units in Tiruppur, Ludhiana, Jalandhar and Meerut work—zero CorelDRAW redraws from captain approval to print.",
   },
 ];
 
@@ -196,32 +196,14 @@ export default function Home() {
               href={tool.href}
               className="group flex flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-[0_16px_40px_-24px_rgba(15,23,42,0.25)] transition-all hover:-translate-y-0.5 hover:border-ink"
             >
-              <div className={`relative h-48 ${i === 0 ? "bg-[repeating-linear-gradient(45deg,#f8fafc_0_8px,#eef2f7_8px_16px)]" : "bg-ink"}`} aria-hidden="true">
-                {i === 0 ? (
-                  <svg viewBox="0 0 320 160" className="absolute inset-0 h-full w-full p-5">
-                    {[
-                      [6, 6, "#0E7C7B"], [70, 6, "#1D4ED8"], [134, 6, "#0E7C7B"], [198, 6, "#1D4ED8"],
-                    ].map(([x, y, c]) => (
-                      <path key={`${x}`} d={`M${x} ${y} h60 v14 q-10 8 -10 18 v72 h-40 v-72 q0 -10 -10 -18 z`} fill={c as string} fillOpacity="0.8" />
-                    ))}
-                    <rect x="262" y="6" width="52" height="30" rx="3" fill="#FF6B2C" fillOpacity="0.85" />
-                    <rect x="262" y="42" width="52" height="30" rx="3" fill="#FF6B2C" fillOpacity="0.85" />
-                    <rect x="262" y="78" width="16" height="70" rx="2" fill="#6B7280" fillOpacity="0.85" />
-                    <rect x="284" y="78" width="16" height="70" rx="2" fill="#6B7280" fillOpacity="0.85" />
-                    <rect x="262" y="152" width="52" height="5" rx="1" fill="#111827" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 320 160" className="absolute inset-0 h-full w-full p-5">
-                    <text x="12" y="26" fill="#fff" fontSize="18" fontWeight="800" fontFamily="Space Grotesk, sans-serif">Chromepet Strikers</text>
-                    {[0, 1, 2, 3, 4, 5].map((k) => (
-                      <g key={k} transform={`translate(${14 + (k % 6) * 50} 48)`}>
-                        <path d="M8 0 l8 -4 q6 6 12 0 l8 4 l10 10 l-7 7 l-4 -3 v42 h-26 v-42 l-4 3 l-7 -7 z" fill="#0E7C7B" />
-                        <text x="22" y="34" fill="#fff" fontSize="14" fontWeight="800" textAnchor="middle">{[7, 10, 18, 3, 45, 11][k]}</text>
-                      </g>
-                    ))}
-                    <text x="12" y="140" fill="#FF6B2C" fontSize="12" fontWeight="700">kitloom</text>
-                  </svg>
-                )}
+              <div className="relative h-56 overflow-hidden border-b border-line bg-slate-100">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={i === 0 ? "/screenshots/cutting-plan.png" : "/screenshots/poster.png"}
+                  alt={i === 0 ? "Cutting plan nested on a 160 cm fabric roll" : "Team lineup poster generator in 3D"}
+                  loading="lazy"
+                  className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-[1.03]"
+                />
               </div>
               <div className="flex flex-1 flex-col gap-3 p-6">
                 <span className="self-start rounded-full bg-teal-soft px-2.5 py-1 text-xs font-semibold text-teal-dark">{tool.tag}</span>
@@ -429,6 +411,11 @@ export default function Home() {
                 <li>
                   <Link href="/approve" className="hover:text-teal-dark">
                     Captain Approval
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/cap" className="hover:text-teal-dark">
+                    3D Cap Designer
                   </Link>
                 </li>
                 <li>

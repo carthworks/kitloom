@@ -1,17 +1,39 @@
 "use client";
 
 import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
-import { ContactShadows, OrbitControls } from "@react-three/drei";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { ContactShadows, OrbitControls, useGLTF } from "@react-three/drei";
+import { Component, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { sportBackdrop } from "@/lib/backdrops";
 import * as THREE from "three";
 import { garmentBox, loadGarment, type GarmentGeometry } from "@/lib/garment";
+import { extractGlbGarment, resolveGlbUrl } from "@/lib/glb-garment";
 import { FOV, FitView } from "@/components/three/FitView";
 import { PART_LABEL, collarOf, partsFor, sleeveOf, sportOf, type DesignSpec, type PartId } from "@/lib/design";
 import { getOverlay, useOverlayVersion } from "@/lib/overlays";
 import { PART_SIZE, composePart, type PlayerText } from "@/lib/painter";
 
 export type View = "front" | "back" | "side";
+
+const NORMAL_SCALE = new THREE.Vector2(0.85, 0.85);
+
+/** Catches malformed .glb files and cleanly falls back to the built-in .nds garment. */
+class GlbErrorBoundary extends Component<
+  { fallback: ReactNode; children: ReactNode; resetKey: string },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidUpdate(prev: { resetKey: string }) {
+    if (prev.resetKey !== this.props.resetKey && this.state.failed) {
+      this.setState({ failed: false });
+    }
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 /** Fine athletic polyester micro-rib / dot-knit bump map so the jersey reads as real fabric. */
 function useKnitBump() {
@@ -54,6 +76,9 @@ function Part({
   onSelect,
   interactive,
   guides,
+  normalMap = null,
+  aoMap = null,
+  hasVertexColors,
 }: {
   id: PartId;
   geometry: THREE.BufferGeometry;
@@ -64,11 +89,15 @@ function Part({
   onSelect: (id: PartId) => void;
   interactive: boolean;
   guides: boolean;
+  normalMap?: THREE.Texture | null;
+  aoMap?: THREE.Texture | null;
+  hasVertexColors?: boolean;
 }) {
   const [hover, setHover] = useState(false);
   const overlayVersion = useOverlayVersion();
   const mat = useRef<THREE.MeshPhysicalMaterial>(null);
   const flash = useRef(0);
+  const useVColors = hasVertexColors ?? !!geometry.getAttribute("color");
 
   // a short orange flash when a part is selected; colours stay true afterwards
   useEffect(() => {
@@ -143,14 +172,18 @@ function Part({
         <meshPhysicalMaterial
           ref={mat}
           map={texture}
+          normalMap={normalMap ?? undefined}
+          normalScale={normalMap ? NORMAL_SCALE : undefined}
+          aoMap={aoMap ?? undefined}
+          aoMapIntensity={aoMap ? 0.85 : 1}
           bumpMap={bump}
-          bumpScale={0.0045}
+          bumpScale={normalMap ? 0.002 : 0.0045}
           roughness={0.86}
           metalness={0}
           sheen={0.35}
           sheenRoughness={0.78}
           sheenColor="#f4f7fb"
-          vertexColors
+          vertexColors={useVColors}
           side={THREE.FrontSide}
         />
       </mesh>
@@ -162,10 +195,87 @@ function Part({
           bumpMap={bump}
           bumpScale={0.002}
           roughness={0.95}
-          vertexColors
+          vertexColors={useVColors}
           side={THREE.BackSide}
         />
       </mesh>
+    </group>
+  );
+}
+
+/** Loads a real cloth-simulated .glb jersey (CLO3D / Blender) via useGLTF and maps its meshes to the 7 parts. */
+function GlbGarment({
+  url,
+  spec,
+  player,
+  view,
+  selected,
+  onSelect,
+  interactive,
+  guides,
+  onBox,
+}: {
+  url: string;
+  spec: DesignSpec;
+  player: PlayerText;
+  view: View;
+  selected: PartId | null;
+  onSelect: (id: PartId) => void;
+  interactive: boolean;
+  guides: boolean;
+  onBox: (box: THREE.Box3) => void;
+}) {
+  const gltf = useGLTF(url);
+  const extracted = useMemo(() => extractGlbGarment(gltf.scene), [gltf.scene]);
+  const bump = useKnitBump();
+  const group = useRef<THREE.Group>(null);
+  const target = view === "back" ? Math.PI : view === "side" ? Math.PI / 2.2 : 0;
+
+  useEffect(() => {
+    onBox(extracted.box);
+  }, [extracted.box, onBox]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(extracted.parts).forEach((p) => p?.geometry.dispose());
+      extracted.extras.forEach((e) => e.geometry.dispose());
+    };
+  }, [extracted]);
+
+  useEffect(() => () => bump.dispose(), [bump]);
+
+  useFrame((_, dt) => {
+    if (!group.current) return;
+    const r = group.current.rotation;
+    r.y += (target - r.y) * Math.min(1, dt * 6);
+  });
+
+  return (
+    <group ref={group}>
+      {partsFor(spec).map((id) => {
+        const asset = extracted.parts[id];
+        if (!asset) return null;
+        return (
+          <Part
+            key={id}
+            id={id}
+            geometry={asset.geometry}
+            normalMap={asset.normalMap}
+            aoMap={asset.aoMap}
+            hasVertexColors={asset.hasVertexColors}
+            spec={spec}
+            player={player}
+            selected={selected === id}
+            bump={bump}
+            onSelect={onSelect}
+            interactive={interactive}
+            guides={guides}
+          />
+        );
+      })}
+      {extracted.extras.map((extra, idx) => (
+        <mesh key={idx} geometry={extra.geometry} material={extra.material} castShadow receiveShadow />
+      ))}
     </group>
   );
 }
@@ -245,28 +355,56 @@ export default function JerseyViewer({
   guides?: boolean;
 }) {
   const sport = sportOf(spec.productId);
-  // the jersey model (.nds), loaded once per fit and collar
   const collar = collarOf(spec);
   const sleeve = sleeveOf(spec);
+  const modelKey = `${spec.bodyType}-${collar}-${sleeve}`;
+
+  // Check if a real CLO3D / Blender .glb exists in /public/models/; otherwise use the built-in .nds model
+  const [glbUrl, setGlbUrl] = useState<string | null>(null);
+  const [glbBox, setGlbBox] = useState<THREE.Box3 | null>(null);
   const [model, setModel] = useState<{ key: string; geos: GarmentGeometry } | null>(null);
   const [modelError, setModelError] = useState("");
+
   useEffect(() => {
     let live = true;
-    const key = `${spec.bodyType}-${collar}-${sleeve}`;
     setModelError("");
+    setGlbBox(null);
+
+    resolveGlbUrl(spec.bodyType, collar, sleeve).then((url) => {
+      if (!live) return;
+      setGlbUrl(url);
+    });
+
     loadGarment(spec.bodyType, collar, sleeve).then(
-      (geos) => live && setModel({ key, geos }),
+      (geos) => live && setModel({ key: modelKey, geos }),
       (e) => live && setModelError(e instanceof Error ? e.message : "The 3D model could not be loaded"),
     );
+
     return () => {
       live = false;
     };
-  }, [spec.bodyType, collar, sleeve]);
-  const box = useMemo(() => (model ? garmentBox(model.geos) : null), [model]);
+  }, [spec.bodyType, collar, sleeve, modelKey]);
+
+  const ndsBox = useMemo(() => (model ? garmentBox(model.geos) : null), [model]);
+  const box = glbUrl && glbBox ? glbBox : ndsBox;
+
   const [venueUrl, setVenueUrl] = useState<string | null>(null);
   useEffect(() => {
     setVenueUrl(venue ? sportBackdrop(sport).toDataURL("image/jpeg", 0.85) : null);
   }, [venue, sport]);
+
+  const ndsGarment = model ? (
+    <Garment
+      geos={model.geos}
+      spec={spec}
+      player={player}
+      view={view}
+      selected={selected}
+      onSelect={onSelect ?? (() => {})}
+      interactive={!!onSelect}
+      guides={guides}
+    />
+  ) : null;
 
   return (
     <div className="absolute inset-0 overflow-hidden" style={{ background }}>
@@ -312,17 +450,24 @@ export default function JerseyViewer({
         />
         <directionalLight position={[-2.2, 0.9, 1.5]} intensity={0.55} color="#eaf1ff" />
         <directionalLight position={[-1.4, 1.8, -2.5]} intensity={0.85} color="#ffffff" />
-        {model && (
-        <Garment
-          geos={model.geos}
-          spec={spec}
-          player={player}
-          view={view}
-          selected={selected}
-          onSelect={onSelect ?? (() => {})}
-          interactive={!!onSelect}
-          guides={guides}
-        />
+        {glbUrl ? (
+          <GlbErrorBoundary resetKey={glbUrl} fallback={ndsGarment}>
+            <Suspense fallback={ndsGarment}>
+              <GlbGarment
+                url={glbUrl}
+                spec={spec}
+                player={player}
+                view={view}
+                selected={selected}
+                onSelect={onSelect ?? (() => {})}
+                interactive={!!onSelect}
+                guides={guides}
+                onBox={setGlbBox}
+              />
+            </Suspense>
+          </GlbErrorBoundary>
+        ) : (
+          ndsGarment
         )}
         {box && <FitView box={box} />}
         {box && <ContactShadows position={[0, box.min.y - 0.004, 0]} opacity={venueUrl ? 0.45 : 0.32} scale={2} blur={2.4} far={0.65} />}
@@ -335,7 +480,7 @@ export default function JerseyViewer({
           maxPolarAngle={Math.PI * 0.64}
         />
       </Canvas>
-      {!model && (
+      {!model && !glbUrl && (
         <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm font-medium text-gray-700">
           <span className="rounded-full bg-white/90 px-4 py-2 shadow-sm">{modelError ? `3D model: ${modelError}` : "Loading 3D model…"}</span>
         </div>

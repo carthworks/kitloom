@@ -103,11 +103,12 @@ One **DesignSpec** (`lib/design.ts`) drives everything: the 3D view, the flat pr
 | `scripts/build-models.ts` | `npm run models`: runs `lib/body.ts` and writes `public/models/*.nds` and `lib/generated/garment-data.json` |
 | `lib/nds.ts` | **NDS format** and `NDSLoader`: quantised geometry, deflate-compressed, AES-256-GCM encrypted |
 | `lib/garment.ts`, `lib/garment-data.ts` | Loads the jersey with NDSLoader (cached per fit and collar); cut-piece outlines from the generated data |
+| `lib/glb-garment.ts` | Resolves drop-in CLO3D / Blender `.glb` models in `public/models/`, maps meshes to the 7 parts, normalizes scale, and preserves baked `normalMap` / `aoMap` |
 | `app/api/designs`, `lib/server/design-store.ts` | Save/load backend: validated designs stored as JSON files (swap for a database later) |
 | `lib/svg-export.ts` | True-scale SVG export |
-| `lib/painter.ts` | Paints a part (fill, pattern, chest text, names/numbers) at any resolution |
+| `lib/painter.ts` | Paints a part (fill, pattern, chest text, names/numbers, optional print-zone guides) at any resolution |
 | `lib/overlays.ts` | Fabric.js artwork per part, rendered to transparent canvases |
-| `components/designer/JerseyViewer.tsx` | React Three Fiber viewer with click-to-select parts and venue backdrops |
+| `components/designer/JerseyViewer.tsx` | React Three Fiber viewer with `useGLTF` `.glb` support (automatic `.nds` fallback), click-to-select parts, soft shadows, and venue backdrops |
 | `components/designer/FabricEditor.tsx` | Fabric.js 2D editor for the selected part |
 | `components/designer/ToolPanels.tsx` | Designer tabs and panels |
 | `lib/backdrops.ts` | Blurred venue scenes per sport, drawn in code |
@@ -118,6 +119,16 @@ One **DesignSpec** (`lib/design.ts`) drives everything: the 3D view, the flat pr
 | `lib/print-zip.ts` | Per-player print ZIP |
 | `lib/describe.ts` | Templates and rule-based "describe your kit" |
 | `lib/factory.ts`, `lib/prefs.ts`, `lib/store.ts` | Factory settings, user preferences, design/order store with undo |
+
+---
+
+## Custom 3D Models (.glb)
+
+KitLoom supports real cloth-simulated **CLO3D**, **Style3D**, or **Blender** `.glb` jerseys out of the box via `useGLTF`:
+
+- Drop `jersey.glb` (universal) or cut-specific files like `male-v-short.glb`, `female-round-short.glb` into `public/models/`.
+- Name the 7 printable meshes `front`, `back`, `sleeveLeft`, `sleeveRight`, `sideLeft`, `sideRight`, `collar` (common aliases like `front_panel`, `sleeve_l`, `neckband` are matched automatically).
+- Baked `normalMap` and `aoMap` textures are preserved automatically while live colours, patterns, logos, and player numbers are painted on top. See [public/models/README.md](./public/models/README.md) for the full export guide.
 
 ---
 

@@ -66,7 +66,23 @@ Needs Node.js 20 or newer. `npm run build` downloads Google Fonts (`next/font`),
 | `/factory/nest` | **Cutting plan**: every piece at each player's size (size chart in `lib/sizing.ts`), nested on the roll width. Shows fabric metres, utilisation and cost. Download print sheets ZIP: a PNG per sheet with cut lines and labels, `cutting_map.svg` (opens in CorelDRAW), `cut_list.csv`, `summary.txt` |
 | `/factory/settings` | **White-label setup**: factory name, logo, "Powered by KitLoom", price tiers, GST, minimum order, delivery days, roll width, fabric ₹/metre, and the colours the factory can print |
 
-All data is stored in the browser (localStorage) for now.
+### Cap designer (headwear)
+
+`/cap` (also linked as **Caps** in the jersey designer): a structured 6-panel cap in 3D with snapback or closed back. Click a part (front, side or back panels, brim, under brim, top button, strap) to colour it or give it a pattern; upload a front logo, add front and back text (embroidered look), pick the stitching and eyelet colour, and download a PNG.
+
+### Designer extras
+
+| Feature | Where |
+| --- | --- |
+| **Sleeves & Collars** | Toolbar: Short, Cap, or Sleeveless cuts; Round, V-neck, Polo, and Mandarin collars |
+| **Gradients** | Gradient tab: 2 or 3 colours, linear (any angle) or radial; **Whole kit, seamless** flows across front, back, side panels, and sleeves |
+| **Your own pattern** | Pattern tab: upload a repeating tile (PNG/JPG) with scale and angle controls |
+| **Save & Open** | Header: saves the design to the backend (`/api/designs`) to load or delete anytime |
+| **Viewer / Embed mode** | `/design?mode=viewer&design=<id>&embed=1` for embedding on a factory website |
+| **Export SVG** | Footer: true-scale SVG (`1 unit = 1 cm`) with clipped artwork and a 10 cm calibration bar |
+| **Custom `.glb` models** | Drop CLO3D / Style3D / Blender `.glb` jerseys into `public/models/` for automatic `useGLTF` loading with baked Normal & AO maps |
+
+Designs autosave in the browser; **Save** also stores them on the server. Orders, roster and factory settings are still browser-only.
 
 ---
 
@@ -77,10 +93,11 @@ One **DesignSpec** (`lib/design.ts`) drives everything: the 3D view, the flat pr
 | File | Role |
 | --- | --- |
 | `lib/design.ts` | DesignSpec (Zod schema), parts, cuts (`PRODUCTS`), palette, roster checks |
-| `lib/body.ts` | Parametric men's/women's garment with drape, folds and V/round neck; each part is its own surface with UVs; `partOutline` gives the cut-piece shape |
-| `lib/painter.ts` | Paints a part (fill, pattern, chest text, names/numbers) at any resolution |
+| `lib/garment.ts` | Loads built-in encrypted `.nds` jersey models per fit, collar, and sleeve |
+| `lib/glb-garment.ts` | Resolves drop-in CLO3D / Blender `.glb` models in `public/models/`, maps meshes to the 7 parts, normalizes scale, and preserves baked `normalMap` / `aoMap` |
+| `lib/painter.ts` | Paints a part (fill, pattern, chest text, names/numbers, optional print-zone guides) at any resolution |
 | `lib/overlays.ts` | Fabric.js artwork per part, rendered to transparent canvases |
-| `components/designer/JerseyViewer.tsx` | React Three Fiber viewer with click-to-select parts and venue backdrops |
+| `components/designer/JerseyViewer.tsx` | React Three Fiber viewer with `useGLTF` `.glb` support (automatic `.nds` fallback), click-to-select parts, soft shadows, and venue backdrops |
 | `components/designer/FabricEditor.tsx` | Fabric.js 2D editor for the selected part |
 | `components/designer/ToolPanels.tsx` | Designer tabs and panels |
 | `lib/backdrops.ts` | Blurred venue scenes per sport, drawn in code |
@@ -91,6 +108,16 @@ One **DesignSpec** (`lib/design.ts`) drives everything: the 3D view, the flat pr
 | `lib/print-zip.ts` | Per-player print ZIP |
 | `lib/describe.ts` | Templates and rule-based "describe your kit" |
 | `lib/factory.ts`, `lib/prefs.ts`, `lib/store.ts` | Factory settings, user preferences, design/order store with undo |
+
+---
+
+## Custom 3D Models (.glb)
+
+KitLoom supports real cloth-simulated **CLO3D**, **Style3D**, or **Blender** `.glb` jerseys out of the box via `useGLTF`:
+
+- Drop `jersey.glb` (universal) or cut-specific files like `male-v-short.glb`, `female-round-short.glb` into `03_demo/03_prototype/kitloom-app/public/models/`.
+- Name the 7 printable meshes `front`, `back`, `sleeveLeft`, `sleeveRight`, `sideLeft`, `sideRight`, `collar` (common aliases like `front_panel`, `sleeve_l`, `neckband` are matched automatically).
+- Baked `normalMap` and `aoMap` textures are preserved automatically while live colours, patterns, logos, and player numbers are painted on top. See [public/models/README.md](./03_demo/03_prototype/kitloom-app/public/models/README.md) for the full export guide.
 
 ---
 
@@ -106,5 +133,5 @@ One **DesignSpec** (`lib/design.ts`) drives everything: the 3D view, the flat pr
 2. **Payments**: UPI split per player with Razorpay is not wired yet.
 3. **Print resolution**: the browser makes up to 150 DPI. Next: a server print worker (skia-canvas, 300 DPI, ICC colour profiles).
 4. **Nesting**: packs each piece's bounding box (about 60–67% fabric use). Next: true-shape nesting (typically 75–80%).
-5. **3D model**: generated in code. Next: real garment models per cut from CLO3D / Style3D, keeping the same part names.
+5. **3D model assets**: `.glb` loader (`useGLTF`) with baked Normal/AO map support is ready; drop production CLO3D / Style3D `.glb` cuts into `public/models/` to replace the built-in `.nds` fallback meshes.
 6. **Language**: Tamil and Hindi UI (next-intl) and an LLM-based "describe your kit".

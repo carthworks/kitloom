@@ -181,10 +181,22 @@ const GUIDES: Guide[] = [
       { title: "Update status", body: "Change the status as the order moves through printing and dispatch." },
     ],
   },
+  {
+    id: "factory-glb",
+    title: "Use your own 3D jersey models (.glb)",
+    who: "Factories",
+    link: { href: "/design", label: "Preview in 3D designer" },
+    steps: [
+      { title: "Export from CLO3D, Style3D or Blender", body: "Export your cloth-simulated jersey as a .glb file with each printable panel as its own mesh: front, back, sleeveLeft, sleeveRight, sideLeft, sideRight and collar (common aliases like front_panel, sleeve_l and neckband are recognized automatically)." },
+      { title: "Keep baked Normal & AO maps", body: "Include baked cloth-fold normalMap and aoMap textures in the .glb material. KitLoom preserves them automatically while painting live colours, patterns, logos and player numbers on top." },
+      { title: "Drop into public/models/", body: "Place jersey.glb (universal) or cut-specific files like male-v-short.glb or female-round-short.glb into public/models/. KitLoom auto-normalizes scale and framing, and falls back to the built-in .nds model whenever no .glb is present." },
+    ],
+  },
 ];
 
 const FAQ = [
   { q: "Where is my design saved?", a: "In this browser on this device. Use Settings › Download this design to keep a copy or move it to another computer." },
+  { q: "Can we use our own CLO3D or Blender 3D jersey models?", a: "Yes. Drop a .glb file named jersey.glb (or cut-specific like male-v-short.glb) into public/models/ with the 7 part meshes (front, back, sleeveLeft, sleeveRight, sideLeft, sideRight, collar). KitLoom automatically loads it via useGLTF and preserves baked Normal and AO maps." },
   { q: "Why does a colour look different when printed?", a: "Screens glow; fabric reflects. Stick to the factory's colour swatches for the closest match, and ask the factory for a printed swatch card for important colours." },
   { q: "My image looks blurry on the jersey.", a: "The file is too small for its print size. Upload a larger file (at least 150 DPI at print size) or make the image smaller." },
   { q: "Can I use an IPL, ISL or brand logo?", a: "Only with permission from the owner. Factories may refuse to print logos you don't have rights to." },
