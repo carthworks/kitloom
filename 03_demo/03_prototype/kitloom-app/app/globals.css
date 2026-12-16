@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/* KitLoom brand tokens (fonts come from next/font in app/layout.tsx) */
+@theme {
+  --color-ink: #0f172a;
+  --color-teal: #0e7c7b;
+  --color-teal-dark: #0a5f5e;
+  --color-teal-soft: #e6f4f3;
+  --color-thread: #ff6b2c;
+  --color-lime: #c6f432;
+  --color-chalk: #fafaf7;
+  --color-line: #e5e7eb;
+  --color-stage: #eef0f2;
+
+  --font-sans: var(--font-jakarta), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), "JetBrains Mono", ui-monospace, monospace;
+  --font-display: var(--font-space), "Space Grotesk", system-ui, sans-serif;
+  --font-tamil: var(--font-noto-tamil), "Noto Sans Tamil", sans-serif;
+}
+
+html,
+body {
+  background: var(--color-chalk);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+}
+
+.bg-grid-light {
+  background-image: linear-gradient(to right, rgba(15, 23, 42, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.bg-grid-dark {
+  background-image: linear-gradient(to right, rgba(255, 255, 255, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.06) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Short "stitch" underline used on save/approve */
+@keyframes kl-stitch {
+  from {
+    background-size: 0% 2px;
+  }
+  to {
+    background-size: 100% 2px;
+  }
+}
+.kl-stitch {
+  background-image: linear-gradient(var(--color-thread), var(--color-thread));
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 2px;
+  animation: kl-stitch 180ms ease-out;
+}
+
+input[type="range"] {
+  accent-color: var(--color-teal);
+}
