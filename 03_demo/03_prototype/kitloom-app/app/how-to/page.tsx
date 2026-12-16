@@ -6,7 +6,14 @@ export const metadata = {
   description: "Step-by-step guides for teams designing kits and factories printing them.",
 };
 
-type Guide = { id: string; title: string; who: "Teams" | "Factories"; steps: { title: string; body: string }[]; link?: { href: string; label: string } };
+type Guide = {
+  id: string;
+  title: string;
+  who: "Teams" | "Factories";
+  image?: { src: string; alt: string; caption: string };
+  steps: { title: string; body: string }[];
+  link?: { href: string; label: string };
+};
 
 const QUICK_START = [
   { n: "1", title: "Design", body: "Pick a template, then click parts of the 3D jersey to change them.", href: "/design" },
@@ -22,6 +29,11 @@ const GUIDES: Guide[] = [
     title: "Design your jersey in 3D",
     who: "Teams",
     link: { href: "/design", label: "Open the designer" },
+    image: {
+      src: "/screenshots/design.png",
+      alt: "KitLoom 3D jersey designer with templates on the left and live 3D view on the right",
+      caption: "Pick a template on the left, click any part of the 3D jersey, and switch between Men's and Women's fit.",
+    },
     steps: [
       { title: "Pick the cut and fit", body: "At the top of the designer choose the jersey cut: cricket, football (V-neck), kabaddi (sleeveless), volleyball, esports or corporate. Over the 3D view, switch between Men's fit and Women's fit." },
       { title: "Start from a template", body: "Open the Design tab and pick a template by its picture: Cross, City, Tackle, Pool, Style, Nou Camp and more. Templates change colours and patterns but keep any logos you have placed." },
@@ -69,6 +81,11 @@ const GUIDES: Guide[] = [
     title: "Collect names, numbers and sizes",
     who: "Teams",
     link: { href: "/roster", label: "Open the roster" },
+    image: {
+      src: "/screenshots/roster.png",
+      alt: "Team roster table with player names, numbers, sizes, and back preview",
+      caption: "Every player's name, number, and size in one table — click any row to preview their back.",
+    },
     steps: [
       { title: "Add players", body: "Press Continue to team roster, then + Add player, or Import CSV with the columns name, number, size, phone." },
       { title: "Let players fill it in", body: "Press Send size link on WhatsApp so each player adds their own name, number and size." },
@@ -80,6 +97,11 @@ const GUIDES: Guide[] = [
     title: "Approve and send to the factory",
     who: "Teams",
     link: { href: "/approve", label: "Open approval" },
+    image: {
+      src: "/screenshots/approve.png",
+      alt: "Captain approval page showing front and back kit previews, sizes, and total price",
+      caption: "Review the front, back, size breakdown, and total before sending the order to the factory.",
+    },
     steps: [
       { title: "Review", body: "The captain checks the front and back, the fit, sizes, price per piece, total with GST, delivery dates and the factory." },
       { title: "Add a note", body: "Write anything the factory should know, such as a deadline." },
@@ -91,6 +113,11 @@ const GUIDES: Guide[] = [
     title: "Share a team lineup poster",
     who: "Teams",
     link: { href: "/poster", label: "Make the poster" },
+    image: {
+      src: "/screenshots/poster.png",
+      alt: "Team lineup poster generator showing every squad player in 3D",
+      caption: "Generate a ready-to-share squad poster with every player's name, number, and size in 3D.",
+    },
     steps: [
       { title: "Open the poster", body: "From the roster press Lineup poster, or after approval press Make the team lineup poster." },
       { title: "Pick a size and look", body: "Choose square, Instagram portrait or story size, and the venue, night or light background. Edit the title, the line above it and the footer." },
@@ -126,6 +153,11 @@ const GUIDES: Guide[] = [
     title: "Plan cutting and save fabric",
     who: "Factories",
     link: { href: "/factory/nest", label: "Open the cutting plan" },
+    image: {
+      src: "/screenshots/cutting-plan.png",
+      alt: "Cutting plan showing graded jersey pieces nested on a 160 cm fabric roll",
+      caption: "Graded pieces for every player packed onto your roll width with fabric usage and print sheet export.",
+    },
     steps: [
       { title: "Open the cutting plan", body: "In Orders press Cutting plan on an order. Every piece is made at each player's own size from the size chart." },
       { title: "Match your roll", body: "Pick your roll width, the gap between pieces, bleed (extra print around each piece) and sheet length." },
@@ -138,6 +170,11 @@ const GUIDES: Guide[] = [
     title: "Manage orders and per-player files",
     who: "Factories",
     link: { href: "/factory", label: "Open the dashboard" },
+    image: {
+      src: "/screenshots/factory.png",
+      alt: "Factory orders dashboard with status filters, cutting plan, and print ZIP downloads",
+      caption: "Track approved team orders, open cutting plans, and download per-player print ZIPs.",
+    },
     steps: [
       { title: "Find the order", body: "Approved orders arrive in Orders. Filter by Ready to print, Printing, Needs review or Dispatched." },
       { title: "Per-player files", body: "Press Download print ZIP for one PNG per cut piece: sleeves, side panels and collar once, plus a front and back for every player, with roster.csv, sizes.txt and design.json." },
@@ -209,6 +246,15 @@ export default function HowToPage() {
                   </Link>
                 )}
               </div>
+              {g.image && (
+                <figure className="mb-0 mt-5 overflow-hidden rounded-xl border border-line bg-slate-50">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={g.image.src} alt={g.image.alt} loading="lazy" className="block h-auto w-full" />
+                  <figcaption className="border-t border-line bg-white px-4 py-2.5 text-xs text-slate-600">
+                    {g.image.caption}
+                  </figcaption>
+                </figure>
+              )}
               <ol className="mb-0 mt-5 flex list-none flex-col gap-4 p-0">
                 {g.steps.map((s, i) => (
                   <li key={s.title} className="flex gap-4">
