@@ -11,29 +11,30 @@ Factories can put the designer on their own website under their own name (white-
 ## Screenshots
 
 ### Homepage & live 3D hero
-![KitLoom homepage with live 3D jersey hero](./public/screenshots/home.png)
+![KitLoom homepage with live 3D jersey hero](./03_demo/03_prototype/kitloom-app/public/screenshots/home.png)
 
 ### 3D Jersey Designer
-![3D jersey designer with templates, parts, and venue backdrop](./public/screenshots/design.png)
+![3D jersey designer with templates, parts, and venue backdrop](./03_demo/03_prototype/kitloom-app/public/screenshots/design.png)
 
 ### Team Roster & Captain Approval
 | Team Roster | Captain Approval |
 | --- | --- |
-| ![Team roster with sizes and back preview](./public/screenshots/roster.png) | ![Captain approval summary](./public/screenshots/approve.png) |
+| ![Team roster with sizes and back preview](./03_demo/03_prototype/kitloom-app/public/screenshots/roster.png) | ![Captain approval summary](./03_demo/03_prototype/kitloom-app/public/screenshots/approve.png) |
 
 ### Squad Lineup Poster
-![Team lineup poster generator](./public/screenshots/poster.png)
+![Team lineup poster generator](./03_demo/03_prototype/kitloom-app/public/screenshots/poster.png)
 
 ### Factory Dashboard & Cutting Plan
 | Factory Orders | Cutting Plan on Roll |
 | --- | --- |
-| ![Factory orders dashboard](./public/screenshots/factory.png) | ![Cutting plan nested on fabric roll](./public/screenshots/cutting-plan.png) |
+| ![Factory orders dashboard](./03_demo/03_prototype/kitloom-app/public/screenshots/factory.png) | ![Cutting plan nested on fabric roll](./03_demo/03_prototype/kitloom-app/public/screenshots/cutting-plan.png) |
 
 ---
 
 ## Run it
 
 ```bash
+cd 03_demo/03_prototype/kitloom-app
 npm install
 npm run dev
 # open http://localhost:3000
