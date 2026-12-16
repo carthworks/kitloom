@@ -1,4 +1,4 @@
-import { partOutline } from "./body";
+import { armpitV, partOutline } from "./body";
 import type { BodyType, PartId, Size } from "./design";
 
 /**
@@ -38,9 +38,10 @@ const SPAN: Partial<Record<PartId, number>> = { front: Math.PI, back: Math.PI, s
 export function canvasCm(body: BodyType, part: PartId, size: Size) {
   const s = SIZE_CHART[body][size];
   if (part === "collar") return { w: s.chest * 0.42, h: 4 };
-  if (part === "sleeveLeft" || part === "sleeveRight") return { w: s.chest * 0.36, h: s.sleeve };
+  // set-in sleeve: around the arm, and from the top of the sleeve cap down to the cuff
+  if (part === "sleeveLeft" || part === "sleeveRight") return { w: s.chest * 0.4, h: s.sleeve * 1.1 };
   const span = SPAN[part]!;
-  const h = part === "sideLeft" || part === "sideRight" ? s.length * 0.8 : s.length;
+  const h = part === "sideLeft" || part === "sideRight" ? s.length * armpitV(body) : s.length;
   return { w: (span / (2 * Math.PI)) * s.chest, h };
 }
 
@@ -72,7 +73,7 @@ function polygonArea(pts: [number, number][]) {
 
 export function cutPiece(body: BodyType, part: PartId, size: Size): CutPiece {
   const canvas = canvasCm(body, part, size);
-  const uv = partOutline(part);
+  const uv = partOutline(part, body);
   const xs = uv.map(([u]) => u * canvas.w);
   const ys = uv.map(([, v]) => v * canvas.h);
   const minX = Math.min(...xs), maxX = Math.max(...xs);

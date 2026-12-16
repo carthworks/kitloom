@@ -1,12 +1,12 @@
 "use client";
 
-import { Canvas, useFrame, type ThreeEvent } from "@react-three/fiber";
+import { Canvas, useFrame, useThree, type ThreeEvent } from "@react-three/fiber";
 import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sportBackdrop } from "@/lib/backdrops";
 import * as THREE from "three";
-import { buildGarment } from "@/lib/body";
-import { PART_LABEL, partsFor, sportOf, type DesignSpec, type PartId } from "@/lib/design";
+import { buildGarment, garmentBox } from "@/lib/body";
+import { PART_LABEL, collarOf, partsFor, sportOf, type DesignSpec, type PartId } from "@/lib/design";
 import { getOverlay, useOverlayVersion } from "@/lib/overlays";
 import { PART_SIZE, composePart, type PlayerText } from "@/lib/painter";
 
@@ -52,6 +52,7 @@ function Part({
   bump,
   onSelect,
   interactive,
+  guides,
 }: {
   id: PartId;
   geometry: THREE.BufferGeometry;
@@ -61,6 +62,7 @@ function Part({
   bump: THREE.Texture;
   onSelect: (id: PartId) => void;
   interactive: boolean;
+  guides: boolean;
 }) {
   const [hover, setHover] = useState(false);
   const overlayVersion = useOverlayVersion();
@@ -93,17 +95,19 @@ function Part({
     const t = new THREE.CanvasTexture(c);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = 8;
+    // sleeves wrap around the arm: let the artwork continue across the underarm seam
+    if (id === "sleeveLeft" || id === "sleeveRight") t.wrapS = THREE.RepeatWrapping;
     return { canvas: c, texture: t };
   }, [id]);
 
   useEffect(() => {
     const paint = () => {
-      composePart(canvas, spec, id, getOverlay(id), player);
+      composePart(canvas, spec, id, getOverlay(id), player, { guides });
       texture.needsUpdate = true;
     };
     paint();
     document.fonts?.ready.then(paint);
-  }, [canvas, texture, spec, id, player, overlayVersion]);
+  }, [canvas, texture, spec, id, player, overlayVersion, guides]);
 
   useEffect(() => () => texture.dispose(), [texture]);
 
@@ -146,10 +150,11 @@ function Part({
           side={THREE.FrontSide}
         />
       </mesh>
-      {/* inside backing of the sublimated garment */}
+      {/* inside of the sublimated garment: the print shows through the thin fabric, a little darker */}
       <mesh geometry={geometry} receiveShadow>
         <meshStandardMaterial
-          color="#d7dbe2"
+          map={texture}
+          color="#8c9198"
           bumpMap={bump}
           bumpScale={0.002}
           roughness={0.95}
@@ -168,6 +173,7 @@ function Garment({
   selected,
   onSelect,
   interactive,
+  guides,
 }: {
   spec: DesignSpec;
   player: PlayerText;
@@ -175,8 +181,9 @@ function Garment({
   selected: PartId | null;
   onSelect: (id: PartId) => void;
   interactive: boolean;
+  guides: boolean;
 }) {
-  const neckStyle = spec.productId === "football-v" ? "v" : "round";
+  const neckStyle = collarOf(spec);
   const geos = useMemo(() => buildGarment(spec.bodyType, neckStyle), [spec.bodyType, neckStyle]);
   useEffect(() => () => Object.values(geos).forEach((g) => g.dispose()), [geos]);
   const bump = useKnitBump();
@@ -203,10 +210,48 @@ function Garment({
           bump={bump}
           onSelect={onSelect}
           interactive={interactive}
+          guides={guides}
         />
       ))}
     </group>
   );
+}
+
+const FOV = 30;
+
+/**
+ * Frames the jersey for the canvas it is drawn in: the camera distance is worked out from the
+ * jersey's size and the canvas aspect, so it is centred and never cropped, on a wide desktop
+ * stage or a tall phone screen. Runs when the canvas size or the garment changes, so the
+ * person's own zoom and rotation are kept in between.
+ */
+function FitView({ box }: { box: THREE.Box3 }) {
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const size = useThree((s) => s.size);
+  const controls = useThree((s) => s.controls) as unknown as { target: THREE.Vector3; minDistance: number; maxDistance: number; update: () => void } | null;
+  useEffect(() => {
+    if (!size.width || !size.height) return;
+    const centre = box.getCenter(new THREE.Vector3());
+    const dims = box.getSize(new THREE.Vector3());
+    const aspect = size.width / size.height;
+    const tanV = Math.tan(THREE.MathUtils.degToRad(FOV / 2));
+    const margin = 1.12; // breathing room around the jersey
+    const dist = Math.max((dims.y / 2) * margin / tanV, (dims.x / 2) * margin / (tanV * aspect)) + dims.z / 2;
+    camera.fov = FOV;
+    camera.near = dist / 50;
+    camera.far = dist * 20;
+    // a slight three-quarter angle from above, like a product shot
+    camera.position.set(centre.x + dist * 0.07, centre.y + dist * 0.03, centre.z + dist);
+    camera.lookAt(centre);
+    camera.updateProjectionMatrix();
+    if (controls) {
+      controls.target.copy(centre);
+      controls.minDistance = dist * 0.45;
+      controls.maxDistance = dist * 1.8;
+      controls.update();
+    }
+  }, [camera, controls, size.width, size.height, box]);
+  return null;
 }
 
 export default function JerseyViewer({
@@ -218,6 +263,7 @@ export default function JerseyViewer({
   background = "#EEF0F2",
   autoRotate = false,
   venue = false,
+  guides = false,
 }: {
   spec: DesignSpec;
   player: PlayerText;
@@ -229,8 +275,11 @@ export default function JerseyViewer({
   autoRotate?: boolean;
   /** Show a blurred venue for the kit's sport (stadium, ground, arena) behind the jersey. */
   venue?: boolean;
+  /** Draw the standard print zones on the shirt (preview only). */
+  guides?: boolean;
 }) {
   const sport = sportOf(spec.productId);
+  const box = useMemo(() => garmentBox(spec.bodyType, collarOf(spec)), [spec.bodyType, spec.collar, spec.productId]); // eslint-disable-line react-hooks/exhaustive-deps
   const [venueUrl, setVenueUrl] = useState<string | null>(null);
   useEffect(() => {
     setVenueUrl(venue ? sportBackdrop(sport).toDataURL("image/jpeg", 0.85) : null);
@@ -244,7 +293,7 @@ export default function JerseyViewer({
       )}
       <Canvas
         shadows
-        camera={{ position: [0.16, 0.06, 2.02], fov: 33 }}
+        camera={{ position: [0, 0, 2], fov: FOV }}
         dpr={[1, 2]}
         gl={{
           antialias: true,
@@ -287,13 +336,13 @@ export default function JerseyViewer({
           selected={selected}
           onSelect={onSelect ?? (() => {})}
           interactive={!!onSelect}
+          guides={guides}
         />
-        <ContactShadows position={[0, -0.43, 0]} opacity={venueUrl ? 0.45 : 0.32} scale={2} blur={2.4} far={0.65} />
+        <FitView box={box} />
+        <ContactShadows position={[0, box.min.y - 0.004, 0]} opacity={venueUrl ? 0.45 : 0.32} scale={2} blur={2.4} far={0.65} />
         <OrbitControls
+          makeDefault
           enablePan={false}
-          minDistance={1.1}
-          maxDistance={3.5}
-          target={[0, 0.02, 0]}
           autoRotate={autoRotate}
           autoRotateSpeed={1.2}
           minPolarAngle={Math.PI * 0.28}

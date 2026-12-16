@@ -13,11 +13,12 @@ import { PART_SIZE, composePart } from "@/lib/painter";
  * and saved as Fabric JSON in the design spec, so print files can re-render them at full resolution.
  */
 
-const DISPLAY = 300; // longest side on screen, px
+const DISPLAY = 300; // longest side on screen, px (smaller on narrow phones)
 
 function fitBox(part: PartId) {
   const { w, h } = PART_SIZE[part];
-  const k = Math.min(DISPLAY / w, (DISPLAY * 1.25) / h);
+  const display = typeof window === "undefined" ? DISPLAY : Math.max(220, Math.min(DISPLAY, window.innerWidth - 48));
+  const k = Math.min(display / w, (display * 1.25) / h);
   return { w, h, cw: Math.round(w * k), ch: Math.round(h * k) };
 }
 

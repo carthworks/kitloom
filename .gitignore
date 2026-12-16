@@ -1,10 +1,27 @@
 # Dependencies
 node_modules/
+.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
 
-# Build outputs
+# Next.js & build outputs
+.next/
+out/
+build/
 dist/
 dist-ssr/
+next-env.d.ts
 *.tsbuildinfo
+
+# Testing & coverage
+coverage/
+
+# Vercel
+.vercel
 
 # Local & environment files
 *.local
@@ -26,4 +43,9 @@ lerna-debug.log*
 !.vscode/extensions.json
 .idea/
 .DS_Store
+*.pem
 Thumbs.db
+*.zip
+*.mp4
+
+

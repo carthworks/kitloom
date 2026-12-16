@@ -17,8 +17,9 @@ export const PART_SIZE: Record<PartId, { w: number; h: number }> = {
   back: { w: 1024, h: 1280 },
   sideLeft: { w: 320, h: 1024 },
   sideRight: { w: 320, h: 1024 },
-  sleeveLeft: { w: 1280, h: 640 },
-  sleeveRight: { w: 1280, h: 640 },
+  // set-in sleeves: around the arm by cap-to-cuff
+  sleeveLeft: { w: 1024, h: 584 },
+  sleeveRight: { w: 1024, h: 584 },
   collar: { w: 1536, h: 160 },
 };
 
@@ -152,6 +153,7 @@ export function composePart(
   part: PartId,
   overlay: CanvasImageSource | null,
   player: PlayerText,
+  opts: { guides?: boolean } = {},
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -169,4 +171,50 @@ export function composePart(
     drawText(ctx, spec, player.name.toUpperCase(), w / 2, h * 0.27, h * 0.07);
     drawText(ctx, spec, player.number, w / 2, h * 0.5, h * 0.25);
   }
+  if (opts.guides) drawGuides(ctx, part, w, h);
+}
+
+/**
+ * Standard decoration zones (x, y, w, h as fractions of the part canvas; y = 0 at the neck / sleeve cap).
+ * Shown on the 3D preview only, never in print files.
+ */
+export const PLACEMENT_ZONES: Partial<Record<PartId, { label: string; box: [number, number, number, number] }[]>> = {
+  front: [
+    { label: "CHEST LOGO", box: [0.3, 0.165, 0.4, 0.13] },
+    { label: "FRONT NUMBER", box: [0.39, 0.4, 0.22, 0.2] },
+  ],
+  back: [
+    { label: "NAME", box: [0.3, 0.215, 0.4, 0.11] },
+    { label: "NUMBER", box: [0.32, 0.36, 0.36, 0.28] },
+  ],
+  // on the outer side of the arm, turned a little to the front (visible from the front, as on a real kit)
+  sleeveRight: [{ label: "SLEEVE PATCH", box: [0.5, 0.3, 0.22, 0.32] }],
+  sleeveLeft: [{ label: "SLEEVE PATCH", box: [0.28, 0.3, 0.22, 0.32] }],
+};
+
+function drawGuides(ctx: CanvasRenderingContext2D, part: PartId, w: number, h: number) {
+  const zones = PLACEMENT_ZONES[part];
+  if (!zones) return;
+  const unit = Math.max(w, h) / 1024;
+  ctx.save();
+  for (const { label, box } of zones) {
+    const [x, y, bw, bh] = [box[0] * w, box[1] * h, box[2] * w, box[3] * h];
+    ctx.setLineDash([10 * unit, 7 * unit]);
+    ctx.lineWidth = 3.5 * unit;
+    ctx.strokeStyle = "rgba(0,0,0,0.35)";
+    ctx.strokeRect(x + 1.5 * unit, y + 1.5 * unit, bw, bh);
+    ctx.strokeStyle = "rgba(255,255,255,0.95)";
+    ctx.strokeRect(x, y, bw, bh);
+    ctx.setLineDash([]);
+    const size = Math.min(bh * 0.24, 22 * unit);
+    ctx.font = `700 ${size}px "Plus Jakarta Sans", system-ui, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.shadowColor = "rgba(0,0,0,0.45)";
+    ctx.shadowBlur = 4 * unit;
+    ctx.fillText(label, x + bw / 2, y + 6 * unit, bw - 8 * unit);
+    ctx.shadowBlur = 0;
+  }
+  ctx.restore();
 }

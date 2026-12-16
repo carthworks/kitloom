@@ -86,6 +86,8 @@ export const DesignSpecSchema = z.object({
   parts: z.record(z.enum(PART_IDS), PartSchema),
   chestText: z.string().max(18),
   frontNumber: z.boolean(),
+  /** Collar style; when missing, the product's own cut (V-neck for football, round otherwise). */
+  collar: z.enum(["round", "v", "polo", "mandarin"]).optional(),
   previewName: z.string().max(14),
   previewNumber: z.string().max(3),
   text: TextStyleSchema,
@@ -94,6 +96,19 @@ export const DesignSpecSchema = z.object({
   version: z.number(),
 });
 export type DesignSpec = z.infer<typeof DesignSpecSchema>;
+export type CollarType = NonNullable<DesignSpec["collar"]>;
+
+export const COLLAR_TYPES: { id: CollarType; label: string }[] = [
+  { id: "round", label: "Round" },
+  { id: "v", label: "V-neck" },
+  { id: "polo", label: "Polo" },
+  { id: "mandarin", label: "Mandarin" },
+];
+
+/** The collar a design is shown and printed with. */
+export function collarOf(spec: Pick<DesignSpec, "collar" | "productId">): CollarType {
+  return spec.collar ?? (spec.productId === "football-v" ? "v" : "round");
+}
 
 export const PRODUCTS = [
   { id: "cricket-round", sport: "Cricket", cut: "Round-neck", basePriceInr: 0 },

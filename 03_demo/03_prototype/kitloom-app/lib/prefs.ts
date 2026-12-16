@@ -8,6 +8,8 @@ import type { BodyType } from "./design";
 export type Prefs = {
   defaultFit: BodyType;
   venueBackground: boolean;
+  /** Show the standard print zones (chest logo, numbers, name, sleeve patches) on the 3D shirt. */
+  placementGuides: boolean;
   showTips: boolean;
   mirrorPairs: boolean;
   printQuality: 1 | 2 | 3; // multiplier on panel size for print ZIPs
@@ -16,6 +18,7 @@ export type Prefs = {
 export const DEFAULT_PREFS: Prefs = {
   defaultFit: "male",
   venueBackground: true,
+  placementGuides: false,
   showTips: true,
   mirrorPairs: true,
   printQuality: 2,
@@ -30,6 +33,11 @@ export const usePrefs = create<PrefsStore>()(
       setPrefs: (p) => set({ prefs: { ...get().prefs, ...p } }),
       resetPrefs: () => set({ prefs: DEFAULT_PREFS }),
     }),
-    { name: "kitloom-prefs", version: 1 },
+    {
+      name: "kitloom-prefs",
+      version: 1,
+      // add new preferences to settings saved by earlier versions
+      merge: (saved, current) => ({ ...current, prefs: { ...DEFAULT_PREFS, ...((saved as { prefs?: Partial<Prefs> })?.prefs ?? {}) } }),
+    },
   ),
 );

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { buildGarment } from "./body";
-import { partsFor, type DesignSpec, type PartId } from "./design";
+import { collarOf, partsFor, type DesignSpec, type PartId } from "./design";
 import { renderOverlay } from "./overlays";
 import { PART_SIZE, composePart, type PlayerText } from "./painter";
 
@@ -34,7 +34,7 @@ export async function renderJerseyStills(
   const group = new THREE.Group();
   scene.add(group);
   // same neck as the live designer: V-neck for the football cut
-  const geos = buildGarment(spec.bodyType, spec.productId === "football-v" ? "v" : "round");
+  const geos = buildGarment(spec.bodyType, collarOf(spec));
   const parts = partsFor(spec.productId);
   const overlays = new Map<PartId, HTMLCanvasElement | null>();
   for (const p of parts) overlays.set(p, await renderOverlay(p, spec.parts[p].objects));
@@ -48,10 +48,11 @@ export async function renderJerseyStills(
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
     tex.anisotropy = 8;
+    if (p === "sleeveLeft" || p === "sleeveRight") tex.wrapS = THREE.RepeatWrapping;
     textures.set(p, { canvas, tex });
     const hasAo = !!geos[p].getAttribute("color");
     group.add(new THREE.Mesh(geos[p], new THREE.MeshStandardMaterial({ map: tex, roughness: 0.82, side: THREE.FrontSide, vertexColors: hasAo })));
-    group.add(new THREE.Mesh(geos[p], new THREE.MeshStandardMaterial({ color: 0xd9dbe0, roughness: 0.95, side: THREE.BackSide })));
+    group.add(new THREE.Mesh(geos[p], new THREE.MeshStandardMaterial({ map: tex, color: 0x8c9198, roughness: 0.95, side: THREE.BackSide })));
   }
 
   const out: HTMLCanvasElement[] = [];
