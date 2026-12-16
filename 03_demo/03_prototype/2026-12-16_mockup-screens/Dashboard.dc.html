@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KitLoom factory dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAFAF7}
+a{color:#0E7C7B}a:hover{color:#0A5F5E}
+.t{width:100%;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E5E7EB;border-radius:12px;background:#FFFFFF;font-size:14px}
+.t th,.t td{padding:12px 14px;text-align:left;border-bottom:1px solid #E5E7EB;vertical-align:middle}
+.t thead th{background:#F3F4F6;font-size:12px;font-weight:600;color:#374151;text-transform:uppercase;letter-spacing:.4px}
+.t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:0}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #FAFAF7; min-height: 780px; display: flex; flex-wrap: wrap">
+
+<nav aria-label="Factory menu" style="flex: 1 1 220px; max-width: 248px; background: #111827; color: #FFFFFF; padding: 20px 14px; display: flex; flex-direction: column; gap: 4px; box-sizing: border-box">
+<div style="display: flex; align-items: center; gap: 8px; padding: 4px 8px 18px">
+<svg width="28" height="28" viewBox="0 0 34 34" aria-hidden="true"><path d="M9 7 L14 5 Q17 9 20 5 L25 7 L30 13 L26 16 L24 14 L24 29 L10 29 L10 14 L8 16 L4 13 Z" fill="#FAFAF7"/><path d="M10 18 H24 M10 22 H24 M10 26 H24" stroke="#FF6B2C" stroke-width="2"/></svg>
+<span style="font-family: Sora, sans-serif; font-weight: 800; font-size: 20px">kitloom</span>
+</div>
+<span style="font-size: 11.5px; color: #9CA3AF; padding: 0 10px 6px; text-transform: uppercase; letter-spacing: .5px">[FACTORY NAME]</span>
+<a href="#" style="display: block; padding: 12px 12px; border-radius: 10px; background: #1F2937; color: #FFFFFF; font-weight: 600; font-size: 14px; text-decoration: none; box-shadow: inset 3px 0 0 #FF6B2C">Orders</a>
+<a href="#" style="display: block; padding: 12px 12px; border-radius: 10px; color: #D1D5DB; font-size: 14px; text-decoration: none">Print queue</a>
+<a href="#" style="display: block; padding: 12px 12px; border-radius: 10px; color: #D1D5DB; font-size: 14px; text-decoration: none">Jersey cuts</a>
+<a href="#" style="display: block; padding: 12px 12px; border-radius: 10px; color: #D1D5DB; font-size: 14px; text-decoration: none">Palette &amp; ICC profile</a>
+<a href="#" style="display: block; padding: 12px 12px; border-radius: 10px; color: #D1D5DB; font-size: 14px; text-decoration: none">Designer on my website</a>
+<a href="#" style="display: block; padding: 12px 12px; border-radius: 10px; color: #D1D5DB; font-size: 14px; text-decoration: none">Payments &amp; GST</a>
+<a href="#" style="display: block; padding: 12px 12px; border-radius: 10px; color: #D1D5DB; font-size: 14px; text-decoration: none">Settings</a>
+</nav>
+
+<main style="flex: 999 1 640px; min-width: 0; padding: 28px 28px 36px; box-sizing: border-box; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 12px">
+<div>
+<h1 style="margin: 0; font-family: Sora, sans-serif; font-size: 28px; letter-spacing: -0.5px">Orders</h1>
+<p style="margin: 6px 0 0; font-size: 15px; color: #4B5563">Approved designs arrive here with print files ready.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<label style="display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 12px; border: 1px solid #D1D5DB; border-radius: 10px; background: #FFFFFF; font-size: 14px; color: #4B5563"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#4B5563" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input type="search" placeholder="Search team or order" aria-label="Search orders" style="border: 0; outline: none; font: 400 14px Inter, sans-serif; width: 180px; background: transparent"></label>
+<button type="button" style="height: 44px; padding: 0 16px; border: 0; background: #0E7C7B; border-radius: 10px; font: 600 14px Inter, sans-serif; color: #FFFFFF">Download today's print batch</button>
+</div>
+</div>
+
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px">
+<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #4B5563">New, awaiting print</span><span style="font-family: Sora, sans-serif; font-weight: 800; font-size: 30px">6</span></div>
+<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #4B5563">Jerseys to print this week</span><span style="font-family: Sora, sans-serif; font-weight: 800; font-size: 30px">142</span></div>
+<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #4B5563">Waiting on team payment</span><span style="font-family: Sora, sans-serif; font-weight: 800; font-size: 30px">3</span></div>
+<div style="background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 18px; display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; color: #4B5563">Artwork hours saved</span><span style="font-family: Sora, sans-serif; font-weight: 800; font-size: 30px; color: #0A5F5E">[HOURS]</span></div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 8px" role="group" aria-label="Filter orders">
+<button type="button" style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #111827; background: #111827; color: #FFFFFF; font: 500 13px Inter, sans-serif">All</button>
+<button type="button" style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #D1D5DB; background: #FFFFFF; color: #111827; font: 500 13px Inter, sans-serif">Ready to print</button>
+<button type="button" style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #D1D5DB; background: #FFFFFF; color: #111827; font: 500 13px Inter, sans-serif">Printing</button>
+<button type="button" style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #D1D5DB; background: #FFFFFF; color: #111827; font: 500 13px Inter, sans-serif">Dispatched</button>
+<button type="button" style="min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #D1D5DB; background: #FFFFFF; color: #111827; font: 500 13px Inter, sans-serif">Needs review</button>
+</div>
+
+<div style="overflow-x: auto">
+<table class="t" style="min-width: 860px">
+<thead><tr>
+<th scope="col" style="width: 26%">Team / order</th>
+<th scope="col" style="width: 14%">Cut</th>
+<th scope="col" style="width: 9%">Qty</th>
+<th scope="col" style="width: 13%">Approved</th>
+<th scope="col" style="width: 16%">Status</th>
+<th scope="col" style="width: 22%">Print files</th>
+</tr></thead>
+<tbody>
+<tr><th scope="row"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Chromepet Strikers</span><span style="font-size: 12px; color: #4B5563">KL-1042 · Home kit</span></span></th><td>Cricket</td><td>10</td><td>16 Dec</td><td><span style="background: #DCFCE7; color: #166534; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px">Ready to print</span></td><td><button type="button" style="min-height: 36px; padding: 0 12px; border: 1px solid #0E7C7B; background: #FFFFFF; color: #0A5F5E; border-radius: 8px; font: 600 13px Inter, sans-serif">Download ZIP · 21 files</button></td></tr>
+<tr><th scope="row"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">AMET CSE Kabaddi</span><span style="font-size: 12px; color: #4B5563">KL-1041 · Fest kit</span></span></th><td>Kabaddi</td><td>14</td><td>15 Dec</td><td><span style="background: #DCFCE7; color: #166534; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px">Ready to print</span></td><td><button type="button" style="min-height: 36px; padding: 0 12px; border: 1px solid #0E7C7B; background: #FFFFFF; color: #0A5F5E; border-radius: 8px; font: 600 13px Inter, sans-serif">Download ZIP · 29 files</button></td></tr>
+<tr><th scope="row"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Karur Textile League XI</span><span style="font-size: 12px; color: #4B5563">KL-1039 · Corporate</span></span></th><td>Cricket</td><td>22</td><td>14 Dec</td><td><span style="background: #DBEAFE; color: #1E40AF; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px">Printing</span></td><td><span style="font-size: 13px; color: #4B5563">Sent to RIP</span></td></tr>
+<tr><th scope="row"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Velachery FC</span><span style="font-size: 12px; color: #4B5563">KL-1037 · Away kit</span></span></th><td>Football</td><td>18</td><td>13 Dec</td><td><span style="background: #FEE2E2; color: #991B1B; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px">Needs review</span></td><td><span style="font-size: 13px; color: #991B1B">Logo below 150 DPI</span></td></tr>
+<tr><th scope="row"><span style="display: flex; flex-direction: column; gap: 2px"><span style="font-weight: 600">Team Nightowls</span><span style="font-size: 12px; color: #4B5563">KL-1035 · Esports</span></span></th><td>Esports</td><td>6</td><td>12 Dec</td><td><span style="background: #F3F4F6; color: #374151; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px">Dispatched</span></td><td><span style="font-size: 13px; color: #4B5563">Delivered files</span></td></tr>
+</tbody>
+</table>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":780}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>KitLoom 3D designer</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#FAFAF7}
+a{color:#0E7C7B}a:hover{color:#0A5F5E}
+</style>
+</helmet>
+<div style="font-family: Inter, system-ui, sans-serif; color: #111827; background: #FAFAF7; min-height: 900px; display: flex; flex-direction: column">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; background: #FFFFFF; border-bottom: 1px solid #E5E7EB">
+<div style="display: flex; align-items: center; gap: 14px">
+<a href="Main.dc.html" style="display: flex; align-items: center; gap: 8px; text-decoration: none; color: #111827">
+<svg width="28" height="28" viewBox="0 0 34 34" aria-hidden="true"><path d="M9 7 L14 5 Q17 9 20 5 L25 7 L30 13 L26 16 L24 14 L24 29 L10 29 L10 14 L8 16 L4 13 Z" fill="#0E7C7B"/><path d="M10 18 H24 M10 22 H24 M10 26 H24" stroke="#FF6B2C" stroke-width="2"/></svg>
+<span style="font-family: Sora, sans-serif; font-weight: 800; font-size: 20px">kitloom</span>
+</a>
+<span style="width: 1px; height: 24px; background: #E5E7EB"></span>
+<div style="display: flex; flex-direction: column">
+<span style="font-weight: 600; font-size: 15px">Chromepet Strikers · Home kit</span>
+<span style="font-size: 12px; color: #4B5563">Cricket round-neck · Saved</span>
+</div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 8px; align-items: center">
+<button type="button" aria-label="Undo" style="width: 44px; height: 44px; border: 1px solid #E5E7EB; background: #FFFFFF; border-radius: 10px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+<button type="button" aria-label="Redo" style="width: 44px; height: 44px; border: 1px solid #E5E7EB; background: #FFFFFF; border-radius: 10px; display: flex; align-items: center; justify-content: center"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+<button type="button" style="height: 44px; padding: 0 16px; border: 1px solid #E5E7EB; background: #FFFFFF; border-radius: 10px; font: 500 14px Inter, sans-serif; color: #111827">Preview names &amp; numbers</button>
+<a href="Approve.dc.html" style="height: 44px; padding: 0 16px; border: 1px solid #E5E7EB; background: #FFFFFF; border-radius: 10px; font: 500 14px Inter, sans-serif; color: #111827; display: flex; align-items: center; gap: 8px; text-decoration: none"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" stroke-width="2" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/></svg>Share on WhatsApp</a>
+</div>
+</header>
+
+<div style="flex: 1; display: flex; flex-wrap: wrap; min-height: 0">
+
+<nav aria-label="Design tools" style="flex: 0 0 88px; background: #FFFFFF; border-right: 1px solid #E5E7EB; display: flex; flex-direction: column; padding: 8px 0">
+<sc-for list="{{tools}}" as="t" hint-placeholder-count="8">
+<button type="button" onClick="{{t.pick}}" style="{{t.style}}"><span style="font-size: 18px; font-family: Sora, sans-serif; font-weight: 700">{{t.glyph}}</span><span>{{t.label}}</span></button>
+</sc-for>
+</nav>
+
+<aside style="flex: 0 1 340px; min-width: 280px; background: #FFFFFF; border-right: 1px solid #E5E7EB; padding: 20px; display: flex; flex-direction: column; gap: 20px; box-sizing: border-box">
+<div>
+<h2 style="margin: 0; font-family: Sora, sans-serif; font-size: 18px">Pattern</h2>
+<p style="margin: 4px 0 0; font-size: 13px; color: #4B5563">Choose an area, then a pattern and its colours.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 6px" role="group" aria-label="Jersey area">
+<sc-for list="{{zones}}" as="z" hint-placeholder-count="5">
+<button type="button" onClick="{{z.pick}}" style="{{z.style}}">{{z.label}}</button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{patterns}}" as="p" hint-placeholder-count="6">
+<button type="button" onClick="{{p.pick}}" aria-label="{{p.label}}" style="{{p.style}}"><span style="{{p.swatch}}"></span><span style="font-size: 11.5px; color: #374151">{{p.label}}</span></button>
+</sc-for>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Scale: 2<input type="range" min="1" max="5" value="2" style="accent-color: #0E7C7B"></label>
+<label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 500">Angle: 0°<input type="range" min="0" max="180" value="0" style="accent-color: #0E7C7B"></label>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px">
+<span style="font-size: 13px; font-weight: 600">Base colour</span>
+<div style="display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px">
+<sc-for list="{{swatches}}" as="s" hint-placeholder-count="12">
+<button type="button" onClick="{{s.pick}}" aria-label="{{s.name}}" style="{{s.style}}"></button>
+</sc-for>
+</div>
+<span style="font-size: 12px; color: #4B5563">Factory palette · prints true to colour</span>
+</div>
+</aside>
+
+<main style="flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; background: #EEF0F2">
+<div style="flex: 1; position: relative; display: flex; align-items: center; justify-content: center; padding: 32px; min-height: 560px">
+<svg viewBox="0 0 240 240" width="460" height="460" role="img" aria-label="Live 3D preview of the jersey">
+<ellipse cx="120" cy="236" rx="70" ry="6" fill="#D1D5DB"/>
+<path d="M60 20 L100 8 Q120 30 140 8 L180 20 L224 62 L192 92 L176 80 L176 232 L64 232 L64 80 L48 92 L16 62 Z" fill="{{bodyColor}}"/>
+<path d="M60 20 L100 8 Q120 30 140 8 L180 20 L224 62 L192 92 L176 80 L64 80 L48 92 L16 62 Z" fill="#FF6B2C"/>
+<sc-if value="{{showStripes}}" hint-placeholder-val="{{true}}">
+<path d="M64 120 L176 104 L176 128 L64 144 Z" fill="#111827" fill-opacity="0.85"/>
+<path d="M64 156 L176 140 L176 150 L64 166 Z" fill="#C6F432"/>
+</sc-if>
+<path d="M100 8 Q120 30 140 8" fill="none" stroke="#111827" stroke-width="4"/>
+<text x="92" y="64" font-family="Sora, sans-serif" font-weight="800" font-size="12" fill="#111827">STRIKERS</text>
+<text x="120" y="212" text-anchor="middle" font-family="Sora, sans-serif" font-weight="800" font-size="36" fill="#111827">10</text>
+</svg>
+<div style="position: absolute; top: 20px; right: 20px; display: flex; flex-direction: column; gap: 8px">
+<button type="button" style="height: 44px; padding: 0 14px; border: 0; background: #111827; color: #FFFFFF; border-radius: 10px; font: 600 13px Inter, sans-serif">Front</button>
+<button type="button" style="height: 44px; padding: 0 14px; border: 1px solid #D1D5DB; background: #FFFFFF; color: #111827; border-radius: 10px; font: 500 13px Inter, sans-serif">Back</button>
+<button type="button" style="height: 44px; padding: 0 14px; border: 1px solid #D1D5DB; background: #FFFFFF; color: #111827; border-radius: 10px; font: 500 13px Inter, sans-serif">Side</button>
+<button type="button" style="height: 44px; padding: 0 14px; border: 1px solid #D1D5DB; background: #FFFFFF; color: #111827; border-radius: 10px; font: 500 13px Inter, sans-serif">AR view</button>
+</div>
+<div style="position: absolute; left: 20px; top: 20px; background: #FFFFFF; border: 1px solid #E5E7EB; border-radius: 12px; padding: 12px 14px; display: flex; gap: 10px; align-items: center; max-width: 320px">
+<span style="background: #C6F432; color: #111827; font-size: 11.5px; font-weight: 700; padding: 4px 8px; border-radius: 6px">AI</span>
+<span style="font-size: 13px; color: #374151">Describe your kit: “teal and orange, bold chest stripe”</span>
+</div>
+<p style="position: absolute; bottom: 16px; margin: 0; font-size: 13px; color: #4B5563">Drag to rotate · scroll to zoom</p>
+</div>
+
+<footer style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 16px 24px; background: #FFFFFF; border-top: 1px solid #E5E7EB">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+<span style="font-size: 14px; color: #4B5563">Price per piece for 15 pcs:</span>
+<span style="font-family: Sora, sans-serif; font-weight: 800; font-size: 22px">₹[PRICE]</span>
+<span style="background: #E6F4F3; color: #0A5F5E; font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 999px">[X]% team discount</span>
+</div>
+<span style="font-size: 13px; color: #4B5563">Estimated delivery: [DATE RANGE]</span>
+</div>
+<a href="Roster.dc.html" style="background: #FF6B2C; color: #111827; font-weight: 600; font-size: 16px; padding: 14px 32px; border-radius: 999px; text-decoration: none">Continue to team roster</a>
+</footer>
+</main>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+constructor(p){ super(p); this.state = { tool: 'Pattern', zone: 'Body', pattern: 'Stripes', color: '#0E7C7B' }; }
+renderVals() {
+const s = this.state;
+const toolDefs = [['Design','D'],['Colour','C'],['Pattern','P'],['Gradient','G'],['Number','#'],['Name','N'],['Text','T'],['Logo','L']];
+const tools = toolDefs.map(([label, glyph]) => ({ label, glyph, pick: () => this.setState({ tool: label }),
+  style: 'height: 72px; border: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font: 500 12px Inter, sans-serif; cursor: pointer; ' + (s.tool === label ? 'background: #E6F4F3; color: #0A5F5E; box-shadow: inset 3px 0 0 #0E7C7B' : 'background: #FFFFFF; color: #374151') }));
+const zones = ['Body','Sleeves','Collar','Side panels','Back'].map(label => ({ label, pick: () => this.setState({ zone: label }),
+  style: 'min-height: 36px; padding: 0 12px; border-radius: 999px; font: 500 13px Inter, sans-serif; cursor: pointer; ' + (s.zone === label ? 'background: #111827; color: #FFFFFF; border: 1px solid #111827' : 'background: #FFFFFF; color: #111827; border: 1px solid #D1D5DB') }));
+const pDefs = [['Stripes','repeating-linear-gradient(135deg,#111827 0 6px,#FFFFFF 6px 12px)'],['Chevron','repeating-linear-gradient(60deg,#111827 0 5px,#FFFFFF 5px 14px)'],['Topo','repeating-radial-gradient(circle at 30% 40%,#111827 0 1px,#FFFFFF 1px 7px)'],['Halftone','radial-gradient(#111827 30%,transparent 32%) 0 0/9px 9px,#FFFFFF'],['Kolam','radial-gradient(circle,#111827 2px,transparent 3px) 0 0/12px 12px,repeating-linear-gradient(45deg,transparent 0 11px,#111827 11px 12px),#FFFFFF'],['Solid','#111827']];
+const patterns = pDefs.map(([label, bg]) => ({ label, pick: () => this.setState({ pattern: label }),
+  swatch: 'display: block; height: 56px; border-radius: 8px; background: ' + bg,
+  style: 'display: flex; flex-direction: column; gap: 6px; padding: 6px; border-radius: 10px; background: #FFFFFF; cursor: pointer; ' + (s.pattern === label ? 'border: 2px solid #0E7C7B' : 'border: 2px solid #E5E7EB') }));
+const cDefs = [['Loom teal','#0E7C7B'],['Ink','#111827'],['White','#FAFAF7'],['Royal blue','#1D4ED8'],['Red','#DC2626'],['Green','#15803D'],['Yellow','#FACC15'],['Orange','#FF6B2C'],['Maroon','#7F1D1D'],['Sky','#38BDF8'],['Purple','#6D28D9'],['Grey','#6B7280']];
+const swatches = cDefs.map(([name, hex]) => ({ name, pick: () => this.setState({ color: hex }),
+  style: 'aspect-ratio: 1; min-height: 40px; border-radius: 999px; cursor: pointer; background: ' + hex + '; ' + (s.color === hex ? 'border: 3px solid #FFFFFF; box-shadow: 0 0 0 2px #0E7C7B' : 'border: 1px solid #D1D5DB') }));
+return { tools, zones, patterns, swatches, bodyColor: s.color, showStripes: s.pattern !== 'Solid' };
+}
+}
+</script>
+</body>
+</html>
