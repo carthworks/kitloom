@@ -14,6 +14,7 @@ export const PATTERN_IDS = [
   "topo",
   "halftone",
   "kolam",
+  "custom",
   "gradient",
 ] as const;
 export type PatternId = (typeof PATTERN_IDS)[number];
@@ -54,6 +55,12 @@ export const PartSchema = z.object({
   pattern: z.enum(PATTERN_IDS),
   scale: z.number().min(0.5).max(5),
   angle: z.number().min(0).max(180),
+  /** Gradient: optional middle colour, linear or radial, and whether it flows across the whole kit. */
+  mid: hex.optional(),
+  gradientType: z.enum(["linear", "radial"]).optional(),
+  gradientSpan: z.enum(["part", "kit"]).optional(),
+  /** Custom pattern: the uploaded tile image (data URL), repeated with scale and angle. */
+  tile: z.string().max(3_000_000).optional(),
   /** Fabric.js objects (images, logos, text) placed on this part, as Fabric JSON. */
   objects: z.array(z.any()),
 });

@@ -1,8 +1,8 @@
 import * as THREE from "three";
-import { buildGarment } from "./body";
+import { loadGarment } from "./garment";
 import { collarOf, partsFor, type DesignSpec, type PartId } from "./design";
 import { renderOverlay } from "./overlays";
-import { PART_SIZE, composePart, type PlayerText } from "./painter";
+import { PART_SIZE, composePart, preloadTiles, type PlayerText } from "./painter";
 
 /**
  * Renders still images of the 3D jersey outside the page's live viewer,
@@ -34,8 +34,9 @@ export async function renderJerseyStills(
   const group = new THREE.Group();
   scene.add(group);
   // same neck as the live designer: V-neck for the football cut
-  const geos = buildGarment(spec.bodyType, collarOf(spec));
+  const geos = await loadGarment(spec.bodyType, collarOf(spec));
   const parts = partsFor(spec.productId);
+  await preloadTiles(spec);
   const overlays = new Map<PartId, HTMLCanvasElement | null>();
   for (const p of parts) overlays.set(p, await renderOverlay(p, spec.parts[p].objects));
   if (typeof document !== "undefined" && document.fonts) await document.fonts.ready;
@@ -77,7 +78,7 @@ export async function renderJerseyStills(
   }
 
   textures.forEach((t) => t.tex.dispose());
-  Object.values(geos).forEach((g) => g.dispose());
+  // geometries are shared with the live viewer (loadGarment cache): not disposed here
   renderer.dispose();
   return out;
 }

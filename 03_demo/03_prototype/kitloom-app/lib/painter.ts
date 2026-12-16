@@ -1,4 +1,5 @@
 import type { DesignSpec, PartId, ZoneFill } from "./design";
+import { armpitV } from "./garment-data";
 
 /**
  * Paints garment parts from a DesignSpec onto 2D canvases.
@@ -23,8 +24,76 @@ export const PART_SIZE: Record<PartId, { w: number; h: number }> = {
   collar: { w: 1536, h: 160 },
 };
 
+/** Where a part sits on the body, for gradients that flow across the whole kit: [v at top of canvas, v at bottom]. */
+function kitRange(part: PartId, av: number): [number, number] {
+  switch (part) {
+    case "sideLeft":
+    case "sideRight":
+      return [av, 0];
+    case "sleeveLeft":
+    case "sleeveRight":
+      return [Math.min(1, av + 0.22), Math.max(0, av - 0.2)];
+    case "collar":
+      return [1, 0.97];
+    default:
+      return [1, 0];
+  }
+}
+
+/** Smooth gradient over the canvas: 2 or 3 colours, linear (any angle), radial, or flowing across the whole kit. */
+function paintGradient(ctx: CanvasRenderingContext2D, f: ZoneFill, w: number, h: number, where?: { part: PartId; av: number }) {
+  let g: CanvasGradient;
+  if (f.gradientType === "radial") {
+    const r = Math.hypot(w, h) * 0.62;
+    g = ctx.createRadialGradient(w / 2, h * 0.42, 0, w / 2, h * 0.42, r);
+  } else if (f.gradientSpan === "kit" && where) {
+    // top of the jersey (neck) to the hem, in body height, so every panel lines up at the seams
+    const [vt, vb] = kitRange(where.part, where.av);
+    const y = (v: number) => ((vt - v) / (vt - vb || 1)) * h;
+    g = ctx.createLinearGradient(0, y(1), 0, y(0));
+  } else {
+    const a = (f.angle * Math.PI) / 180;
+    const r = (Math.max(w, h) * 130) / 240;
+    g = ctx.createLinearGradient(w / 2 - Math.sin(a) * r, h / 2 - Math.cos(a) * r, w / 2 + Math.sin(a) * r, h / 2 + Math.cos(a) * r);
+  }
+  g.addColorStop(0, f.base);
+  if (f.mid) g.addColorStop(0.5, f.mid);
+  g.addColorStop(1, f.accent);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, w, h);
+}
+
+/* ---------- custom pattern tiles ---------- */
+
+const tiles = new Map<string, HTMLImageElement>();
+/** The uploaded tile as a ready image, or null while it loads (a "kitloom:assets" event fires when it is ready). */
+export function tileImage(url: string): HTMLImageElement | null {
+  let im = tiles.get(url);
+  if (!im) {
+    im = new Image();
+    im.onload = () => typeof window !== "undefined" && window.dispatchEvent(new Event("kitloom:assets"));
+    im.src = url;
+    tiles.set(url, im);
+  }
+  return im.complete && im.naturalWidth ? im : null;
+}
+/** Waits for every custom pattern tile in a design (print files and stills paint synchronously after this). */
+export async function preloadTiles(spec: DesignSpec) {
+  await Promise.all(
+    Object.values(spec.parts).map((p) => {
+      if (!p.tile) return null;
+      const im = tiles.get(p.tile) ?? (tileImage(p.tile), tiles.get(p.tile)!);
+      return im.complete ? null : new Promise((res) => { im.addEventListener("load", res, { once: true }); im.addEventListener("error", res, { once: true }); });
+    }),
+  );
+}
+
 /** Fills the whole canvas with a part's colours and pattern. Pattern units scale with the canvas. */
-export function fillPart(ctx: CanvasRenderingContext2D, f: ZoneFill, w: number, h: number) {
+export function fillPart(ctx: CanvasRenderingContext2D, f: ZoneFill, w: number, h: number, where?: { part: PartId; av: number }) {
+  if (f.pattern === "gradient") {
+    paintGradient(ctx, f, w, h, where);
+    return;
+  }
   ctx.save();
   const k = Math.max(w, h) / 240;
   ctx.translate((w - 240 * k) / 2, (h - 240 * k) / 2);
@@ -40,13 +109,11 @@ export function fillZone(ctx: CanvasRenderingContext2D, f: ZoneFill) {
   if (f.pattern === "solid") return;
 
   if (f.pattern === "gradient") {
-    const a = (f.angle * Math.PI) / 180;
-    const cx = 120, cy = 120, r = 130;
-    const g = ctx.createLinearGradient(cx - Math.sin(a) * r, cy - Math.cos(a) * r, cx + Math.sin(a) * r, cy + Math.cos(a) * r);
-    g.addColorStop(0, f.base);
-    g.addColorStop(1, f.accent);
-    ctx.fillStyle = g;
-    ctx.fillRect(-10, -10, 260, 260);
+    // small previews (thumbnails) paint the 240 square directly
+    ctx.save();
+    ctx.translate(-10, -10);
+    paintGradient(ctx, f, 260, 260);
+    ctx.restore();
     return;
   }
 
@@ -106,6 +173,18 @@ export function fillZone(ctx: CanvasRenderingContext2D, f: ZoneFill) {
         }
       break;
     }
+    case "custom": {
+      // the uploaded tile, repeated; about four tiles across a panel at scale 1
+      const img = f.tile ? tileImage(f.tile) : null;
+      if (!img) break;
+      const pat = ctx.createPattern(img, "repeat");
+      if (!pat) break;
+      const k = (60 * s) / img.naturalWidth;
+      pat.setTransform(new DOMMatrix().translate(lo, lo).scale(k, k));
+      ctx.fillStyle = pat;
+      ctx.fillRect(lo, lo, hi - lo, hi - lo);
+      break;
+    }
     case "kolam": {
       const step = 12 * s;
       ctx.lineWidth = Math.max(0.6, s * 0.6);
@@ -159,7 +238,7 @@ export function composePart(
   if (!ctx) return;
   const w = canvas.width, h = canvas.height;
   ctx.clearRect(0, 0, w, h);
-  fillPart(ctx, spec.parts[part], w, h);
+  fillPart(ctx, spec.parts[part], w, h, { part, av: armpitV(spec.bodyType) });
   if (overlay) ctx.drawImage(overlay, 0, 0, w, h);
 
   if (part === "front") {

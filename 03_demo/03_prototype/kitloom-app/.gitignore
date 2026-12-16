@@ -47,3 +47,6 @@ lerna-debug.log*
 Thumbs.db
 *.zip
 
+
+# designs saved by the KitLoom backend (Save / Open)
+.data/

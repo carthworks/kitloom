@@ -80,7 +80,8 @@ export async function renderPart(
   player: { name: string; number: string },
   multiplier = 1,
 ) {
-  const { composePart } = await import("./painter");
+  const { composePart, preloadTiles } = await import("./painter");
+  await preloadTiles(spec);
   const { w, h } = PART_SIZE[part];
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(w * multiplier);

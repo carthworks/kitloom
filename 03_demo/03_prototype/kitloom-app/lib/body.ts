@@ -54,7 +54,7 @@ const PROFILES: Record<BodyType, Profile> = {
     neck: [0.086, 0.074],
     chest: 0.012,
     shoulderSlope: 0.33,
-    sleeve: { cap: 0.09, length: 0.15, rUp: 0.084, rZ: 0.07, cuffUp: 0.075, cuffZ: 0.065, angle1: 22, angle2: 60 },
+    sleeve: { cap: 0.03, length: 0.17, rUp: 0.077, rZ: 0.069, cuffUp: 0.072, cuffZ: 0.064, angle1: 38, angle2: 38 },
   },
   female: {
     height: 0.69,
@@ -68,7 +68,7 @@ const PROFILES: Record<BodyType, Profile> = {
     neck: [0.08, 0.07],
     chest: 0.034,
     shoulderSlope: 0.34,
-    sleeve: { cap: 0.08, length: 0.12, rUp: 0.073, rZ: 0.06, cuffUp: 0.066, cuffZ: 0.056, angle1: 24, angle2: 62 },
+    sleeve: { cap: 0.028, length: 0.14, rUp: 0.067, rZ: 0.059, cuffUp: 0.063, cuffZ: 0.055, angle1: 40, angle2: 40 },
   },
 };
 
@@ -839,23 +839,6 @@ export function buildGarment(type: BodyType, neckStyle: NeckStyle = "round"): Ga
   Object.values(geos).forEach((g) => g.translate(0, -b.H / 2, 0));
   cache.set(key, geos);
   return cloneAll(geos);
-}
-
-/**
- * Bounding box of the garment (centred as in buildGarment). Width and depth are both set to the
- * larger of the two, so a camera framed on it keeps the jersey in view when it turns to the back or side.
- */
-export function garmentBox(type: BodyType, neckStyle: NeckStyle = "round"): THREE.Box3 {
-  if (!cache.has(`${type}|${neckStyle}`)) buildGarment(type, neckStyle);
-  const box = new THREE.Box3();
-  for (const g of Object.values(cache.get(`${type}|${neckStyle}`)!)) {
-    if (!g.boundingBox) g.computeBoundingBox();
-    box.union(g.boundingBox!);
-  }
-  const r = Math.max(box.max.x, -box.min.x, box.max.z, -box.min.z);
-  box.min.x = box.min.z = -r;
-  box.max.x = box.max.z = r;
-  return box;
 }
 
 function cloneAll(g: GarmentGeometry): GarmentGeometry {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { PALETTE, PART_LABEL, PART_PAIR, partsFor, PATTERN_IDS, type PartId, type PatternId } from "@/lib/design";
 import { applyDescription, TEMPLATES, type KitTemplate } from "@/lib/describe";
 import { useFactory } from "@/lib/factory";
@@ -119,6 +119,7 @@ const PATTERN_LABEL: Record<PatternId, string> = {
   topo: "Topo",
   halftone: "Halftone",
   kolam: "Kolam",
+  custom: "Your pattern",
   gradient: "Gradient",
 };
 
@@ -130,8 +131,49 @@ const PATTERN_SWATCH: Record<PatternId, string> = {
   topo: "repeating-radial-gradient(circle at 30% 40%,#111827 0 1px,#fff 1px 7px)",
   halftone: "radial-gradient(#111827 30%,transparent 32%) 0 0/9px 9px,#fff",
   kolam: "radial-gradient(circle,#111827 2px,transparent 3px) 0 0/12px 12px,#fff",
+  custom: "repeating-conic-gradient(#d7dbe2 0 25%,#fff 0 50%) 0 0/12px 12px",
   gradient: "linear-gradient(180deg,#0E7C7B,#111827)",
 };
+
+/** Reads an uploaded pattern tile, scaled down so the design stays light (max 384 px). */
+async function readTile(file: File): Promise<string> {
+  const url = await new Promise<string>((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(r.result as string);
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(file);
+  });
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const k = Math.min(1, 384 / Math.max(img.naturalWidth, img.naturalHeight));
+  const c = document.createElement("canvas");
+  c.width = Math.max(1, Math.round(img.naturalWidth * k));
+  c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL("image/png");
+}
+
+function Segmented<T extends string>({ label, value, options, onPick }: { label: string; value: T; options: { id: T; label: string }[]; onPick: (v: T) => void }) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[13px] font-semibold">{label}</span>
+      <div role="group" aria-label={label} className="flex rounded-lg border border-gray-300 bg-white p-0.5">
+        {options.map((o) => (
+          <button
+            key={o.id}
+            type="button"
+            aria-pressed={value === o.id}
+            onClick={() => onPick(o.id)}
+            className={`h-9 flex-1 rounded-md px-2 text-[13px] font-medium ${value === o.id ? "bg-ink text-white" : "text-ink hover:bg-gray-50"}`}
+          >
+            {o.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function Heading({ title, hint }: { title: string; hint: string }) {
   return (
@@ -217,6 +259,8 @@ export function ToolPanel({
   player: { name: string; number: string };
 }) {
   const { design, update, updatePart, setPartObjects } = useKitStore();
+  const tileInput = useRef<HTMLInputElement>(null);
+  const [tileMsg, setTileMsg] = useState("");
   const [mirror, setMirror] = useState(usePrefs.getState().prefs.mirrorPairs);
   const [activeTemplate, setActiveTemplate] = useState<string | null>(null);
   const [describe, setDescribe] = useState("");
@@ -310,13 +354,41 @@ export function ToolPanel({
                 key={p}
                 type="button"
                 aria-pressed={z.pattern === p}
-                onClick={() => updatePart(part, { pattern: p }, mirror)}
+                onClick={() => (p === "custom" && !z.tile ? tileInput.current?.click() : updatePart(part, { pattern: p }, mirror))}
                 className={`flex flex-col gap-1.5 rounded-lg bg-white p-1.5 ${z.pattern === p ? "border-2 border-teal" : "border-2 border-line"}`}
               >
-                <span className="block h-12 rounded-md" style={{ background: PATTERN_SWATCH[p] }} />
+                <span
+                  className="flex h-12 items-center justify-center rounded-md text-[20px] text-gray-500"
+                  style={p === "custom" && z.tile ? { backgroundImage: `url(${z.tile})`, backgroundSize: "24px" } : { background: PATTERN_SWATCH[p] }}
+                >
+                  {p === "custom" && !z.tile ? "+" : null}
+                </span>
                 <span className="text-[11.5px] text-gray-700">{PATTERN_LABEL[p]}</span>
               </button>
             ))}
+          </div>
+          <div className="flex flex-col gap-1.5 rounded-lg border border-dashed border-gray-300 p-3">
+            <span className="text-[13px] font-semibold">Your own pattern</span>
+            <span className="text-[12.5px] text-gray-600">Upload a small repeating tile (PNG or JPG). Transparent areas show the part colour. Scale and angle apply to it.</span>
+            <input
+              ref={tileInput}
+              type="file"
+              accept="image/png,image/jpeg,image/webp"
+              className="text-[13px]"
+              onChange={async (e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                try {
+                  const tile = await readTile(file);
+                  updatePart(part, { pattern: "custom", tile }, mirror);
+                  setTileMsg(`Pattern applied to ${PART_LABEL[part]}${mirror && PART_PAIR[part] ? " and its pair" : ""}.`);
+                } catch {
+                  setTileMsg("That image could not be read. Try a PNG or JPG.");
+                }
+              }}
+            />
+            {tileMsg && <span role="status" className="text-[12.5px] text-gray-600">{tileMsg}</span>}
           </div>
           <div className="grid grid-cols-2 gap-3">
             <label className="flex flex-col gap-1.5 text-[13px] font-medium">
@@ -328,30 +400,81 @@ export function ToolPanel({
               <input type="range" min={0} max={180} step={5} value={z.angle} onChange={(e) => updatePart(part, { angle: +e.target.value }, mirror)} />
             </label>
           </div>
-          <Swatches label="Pattern colour" value={z.accent} onPick={(hex) => updatePart(part, { accent: hex }, mirror)} />
+          {z.pattern !== "custom" && <Swatches label="Pattern colour" value={z.accent} onPick={(hex) => updatePart(part, { accent: hex }, mirror)} />}
         </div>
       );
 
-    case "gradient":
+    case "gradient": {
+      const on = z.pattern === "gradient";
+      const kit = on && z.gradientSpan === "kit";
+      const bodyParts = partsFor(design.productId).filter((p) => p !== "collar");
+      // in whole-kit mode every body panel shares one gradient, so changes go to all of them
+      const setG = (patch: Partial<typeof z>) => {
+        if (kit) update({ parts: { ...design.parts, ...Object.fromEntries(bodyParts.map((p) => [p, { ...design.parts[p], ...patch }])) } });
+        else updatePart(part, patch, mirror);
+      };
       return (
         <div className="flex flex-col gap-5">
-          <Heading title="Gradient" hint="Blend from the part's colour to a second colour." />
-          {picker}
+          <Heading title="Gradient" hint="Smooth blends of two or three colours, on one panel or flowing across the whole kit." />
+          {!kit && picker}
           <button
             type="button"
-            onClick={() => updatePart(part, { pattern: z.pattern === "gradient" ? "solid" : "gradient" }, mirror)}
-            className={`min-h-11 rounded-lg text-sm font-semibold ${z.pattern === "gradient" ? "bg-ink text-white" : "border border-gray-300 bg-white"}`}
+            onClick={() => (on ? setG({ pattern: "solid", gradientSpan: "part" }) : updatePart(part, { pattern: "gradient" }, mirror))}
+            className={`min-h-11 rounded-lg text-sm font-semibold ${on ? "bg-ink text-white" : "border border-gray-300 bg-white"}`}
           >
-            {z.pattern === "gradient" ? "Gradient on · turn off" : "Turn gradient on"}
+            {on ? "Gradient on · turn off" : "Turn gradient on"}
           </button>
-          <label className="flex flex-col gap-1.5 text-[13px] font-medium">
-            Direction: {z.angle}°
-            <input type="range" min={0} max={180} step={5} value={z.angle} onChange={(e) => updatePart(part, { angle: +e.target.value }, mirror)} />
+          {on && (
+            <>
+              <Segmented
+                label="Flow"
+                value={kit ? "kit" : "part"}
+                options={[
+                  { id: "part", label: "This panel" },
+                  { id: "kit", label: "Whole kit, seamless" },
+                ]}
+                onPick={(v) => {
+                  if (v === "kit") {
+                    const g = { pattern: "gradient" as const, base: z.base, mid: z.mid, accent: z.accent, gradientType: "linear" as const, gradientSpan: "kit" as const };
+                    update({ parts: { ...design.parts, ...Object.fromEntries(bodyParts.map((p) => [p, { ...design.parts[p], ...g }])) } });
+                  } else setG({ gradientSpan: "part" });
+                }}
+              />
+              {kit ? (
+                <p className="m-0 rounded-lg bg-slate-50 p-3 text-[12.5px] text-gray-700">
+                  Runs from the collar down to the hem across front, back, side panels and sleeves, so the colours meet exactly at every seam.
+                </p>
+              ) : (
+                <>
+                  <Segmented
+                    label="Style"
+                    value={z.gradientType ?? "linear"}
+                    options={[
+                      { id: "linear", label: "Linear" },
+                      { id: "radial", label: "Radial" },
+                    ]}
+                    onPick={(v) => setG({ gradientType: v })}
+                  />
+                  {(z.gradientType ?? "linear") === "linear" && (
+                    <label className="flex flex-col gap-1.5 text-[13px] font-medium">
+                      Direction: {z.angle}°
+                      <input type="range" min={0} max={180} step={5} value={z.angle} onChange={(e) => setG({ angle: +e.target.value })} />
+                    </label>
+                  )}
+                </>
+              )}
+            </>
+          )}
+          <Swatches label={on && z.gradientType === "radial" ? "Centre" : "From"} value={z.base} onPick={(hex) => setG({ base: hex })} />
+          <label className="flex items-center gap-2 text-[13px] font-medium">
+            <input type="checkbox" checked={!!z.mid} onChange={(e) => setG({ mid: e.target.checked ? z.base : undefined })} className="h-4 w-4 accent-teal" />
+            Add a middle colour
           </label>
-          <Swatches label="From" value={z.base} onPick={(hex) => updatePart(part, { base: hex }, mirror)} />
-          <Swatches label="To" value={z.accent} onPick={(hex) => updatePart(part, { accent: hex, pattern: "gradient" }, mirror)} />
+          {z.mid && <Swatches label="Middle" value={z.mid} onPick={(hex) => setG({ mid: hex })} />}
+          <Swatches label={on && z.gradientType === "radial" ? "Edge" : "To"} value={z.accent} onPick={(hex) => setG({ accent: hex, pattern: "gradient" })} />
         </div>
       );
+    }
 
     case "artwork":
       return (

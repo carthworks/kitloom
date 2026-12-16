@@ -4,11 +4,13 @@ import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { KitLoomLogo } from "@/components/Brand";
+import { ExportSvg, SaveOpen } from "@/components/designer/DesignActions";
 import { PRIMARY_TOOLS, SECONDARY_TOOLS, ToolPanel, type ToolId } from "@/components/designer/ToolPanels";
 import type { View } from "@/components/designer/JerseyViewer";
 import { COLLAR_TYPES, PART_LABEL, PRODUCTS, collarOf, partsFor, type PartId } from "@/lib/design";
 import { deliveryRange, factoryPrice, useFactory } from "@/lib/factory";
 import { useOverlaySync } from "@/lib/overlays";
+import { fetchDesign } from "@/lib/designs-api";
 import { usePrefs } from "@/lib/prefs";
 import { useKitStore } from "@/lib/store";
 import { useHydrated } from "@/lib/useHydrated";
@@ -27,6 +29,10 @@ export default function DesignPage() {
   const [part, setPart] = useState<PartId>("front");
   const { prefs, setPrefs } = usePrefs();
   const venue = prefs.venueBackground;
+  // Viewer mode: only the 3D jersey, no configurator. Also opened by /design?mode=viewer (&embed=1 hides the exit).
+  const [viewer, setViewer] = useState(false);
+  const [embed, setEmbed] = useState(false);
+  const [linkMsg, setLinkMsg] = useState("");
   const setVenue = (v: boolean) => setPrefs({ venueBackground: v });
 
   const player = useMemo(
@@ -60,6 +66,26 @@ export default function DesignPage() {
     return () => window.removeEventListener("keydown", onKey);
   }, [undo, redo]);
 
+  // links: ?design=<id> opens a saved design from the server; ?mode=viewer starts in viewer mode
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search);
+    if (q.get("mode") === "viewer") setViewer(true);
+    if (q.get("embed") === "1") setEmbed(true);
+    const id = q.get("design");
+    if (id)
+      fetchDesign(id).then(
+        ({ design: d }) => update(d),
+        (e) => setLinkMsg(`Could not open the linked design: ${e instanceof Error ? e.message : "error"}`),
+      );
+  }, [update]);
+
+  useEffect(() => {
+    if (!viewer || embed) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setViewer(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [viewer, embed]);
+
   // a sleeveless cut has no sleeves to select
   useEffect(() => {
     if (!partsFor(design.productId).includes(part)) setPart("front");
@@ -68,6 +94,36 @@ export default function DesignPage() {
   if (!hydrated) return null;
 
   const product = PRODUCTS.find((p) => p.id === design.productId) ?? PRODUCTS[0];
+
+  if (viewer)
+    return (
+      <div className="relative h-dvh w-full overflow-hidden bg-stage">
+        <JerseyViewer spec={design} player={player} view={view} venue={venue} />
+        <div className="absolute left-3 top-3 z-10 flex max-w-[calc(100%-1.5rem)] flex-wrap items-center gap-2">
+          <span className="truncate rounded-lg bg-white/90 px-3 py-2 text-sm font-semibold shadow-sm">
+            {design.teamName} <span className="font-normal text-gray-600">· {design.kitName}</span>
+          </span>
+          {!embed && (
+            <button type="button" onClick={() => setViewer(false)} className="h-10 rounded-lg bg-ink px-4 text-sm font-semibold text-white shadow-sm">
+              Exit viewer
+            </button>
+          )}
+        </div>
+        <div role="group" aria-label="View" className="absolute bottom-3 right-3 z-10 flex rounded-lg border border-gray-300 bg-white/95 p-0.5 shadow-sm">
+          {(["front", "back", "side"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              aria-pressed={view === v}
+              onClick={() => setView(v)}
+              className={`h-9 rounded-md px-3.5 text-[13px] capitalize ${view === v ? "bg-ink font-semibold text-white" : "font-medium text-ink hover:bg-gray-50"}`}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
+      </div>
+    );
   const qty = Math.max(design.roster.length, 1);
   const price = factoryPrice(factory, qty);
 
@@ -125,8 +181,19 @@ export default function DesignPage() {
           <button type="button" aria-label="Redo" onClick={redo} disabled={!history.future.length} className="flex h-10 w-10 items-center justify-center rounded-lg border border-line bg-white disabled:opacity-40">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2" aria-hidden="true"><path d="m15 14 5-5-5-5" /><path d="M20 9H9a5 5 0 0 0 0 10h3" /></svg>
           </button>
+          <SaveOpen design={design} onLoad={(d) => update(d)} />
+          <button
+            type="button"
+            onClick={() => setViewer(true)}
+            title="Viewer mode: show only the 3D jersey (Esc to exit)"
+            className="flex h-10 items-center gap-2 rounded-lg border border-line bg-white px-3 text-sm font-medium hover:bg-slate-50 sm:px-4"
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#111827" strokeWidth="2" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" /><circle cx="12" cy="12" r="3" /></svg>
+            <span className="max-xl:hidden">Viewer mode</span>
+            <span className="sr-only xl:hidden">Viewer mode</span>
+          </button>
           <button type="button" onClick={() => setView(view === "back" ? "front" : "back")} className="h-10 rounded-lg border border-line bg-white px-3 text-sm font-medium sm:px-4">
-            Preview<span className="max-lg:hidden"> names &amp; numbers</span>
+            Preview<span className="max-2xl:hidden"> names &amp; numbers</span>
           </button>
           <a
             href={`https://wa.me/?text=${encodeURIComponent(`Check our new ${product.sport} kit and add your name, number and size: ${typeof window !== "undefined" ? window.location.origin : ""}/roster`)}`}
@@ -140,6 +207,11 @@ export default function DesignPage() {
           </a>
         </div>
       </header>
+      {linkMsg && (
+        <p role="alert" className="m-0 border-b border-line bg-red-50 px-5 py-2 text-sm text-red-800">
+          {linkMsg}
+        </p>
+      )}
 
       <div className="flex min-h-0 flex-1 flex-col md:grid md:grid-cols-[minmax(340px,400px)_minmax(0,1fr)]">
         {/* 3D stage: second column on desktop, first on phones */}
@@ -233,9 +305,12 @@ export default function DesignPage() {
                 {factory.poweredBy && <> · Powered by KitLoom</>}
               </span>
             </div>
+            <div className="flex flex-wrap items-center gap-2 max-sm:w-full">
+            <ExportSvg design={design} rollWidthCm={factory.rollWidthCm} />
             <Link href="/roster" className="rounded-full bg-thread px-6 py-3 text-base font-semibold text-ink hover:brightness-95 max-sm:w-full max-sm:text-center">
               Continue to team roster
             </Link>
+            </div>
           </footer>
         </main>
 

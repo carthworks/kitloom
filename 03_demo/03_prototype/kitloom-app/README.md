@@ -35,11 +35,19 @@ Factories can put the designer on their own website under their own name (white-
 
 ```bash
 npm install
+npm run models   # builds the encrypted 3D models (public/models/*.nds); already included, re-run after changing lib/body.ts or the key
 npm run dev
 # open http://localhost:3000
 ```
 
-Needs Node.js 20 or newer. `npm run build` downloads Google Fonts (`next/font`), so the build machine needs internet.
+Needs Node.js 20 or newer.
+
+**Per client (white-label):** put a different model key in `.env.local`, then run `npm run models` again:
+
+```bash
+NEXT_PUBLIC_KITLOOM_MODEL_KEY=some-long-random-string-for-this-client
+KITLOOM_DATA_DIR=/var/kitloom-data   # optional: where saved designs are stored (default ./.data)
+``` `npm run build` downloads Google Fonts (`next/font`), so the build machine needs internet.
 
 ---
 
@@ -65,7 +73,17 @@ Needs Node.js 20 or newer. `npm run build` downloads Google Fonts (`next/font`),
 | `/factory/nest` | **Cutting plan**: every piece at each player's size (size chart in `lib/sizing.ts`), nested on the roll width. Shows fabric metres, utilisation and cost. Download print sheets ZIP: a PNG per sheet with cut lines and labels, `cutting_map.svg` (opens in CorelDRAW), `cut_list.csv`, `summary.txt` |
 | `/factory/settings` | **White-label setup**: factory name, logo, "Powered by KitLoom", price tiers, GST, minimum order, delivery days, roll width, fabric ₹/metre, and the colours the factory can print |
 
-All data is stored in the browser (localStorage) for now.
+### Designer extras
+
+| Feature | Where |
+| --- | --- |
+| **Gradients** | Gradient tab: 2 or 3 colours, linear (any angle) or radial; **Whole kit, seamless** runs one gradient from collar to hem across front, back, side panels and sleeves, matching at every seam |
+| **Your own pattern** | Pattern tab: upload a repeating tile (PNG/JPG); scale and angle apply; transparent areas show the part colour |
+| **Save & Open** | Header: saves the design to the backend (`/api/designs`), Open lists saved designs to load or delete |
+| **Viewer mode** | Header eye button: only the 3D jersey (Esc to exit). Links: `/design?mode=viewer&design=<id>` opens a saved design in viewer mode; add `&embed=1` to hide the exit button (for embedding in a factory website) |
+| **Export SVG** | Footer: every cut piece for one size (or one roster player's size) at true scale, 1 unit = 1 cm, artwork clipped to each piece, with a 10 cm check bar |
+
+Designs autosave in the browser; **Save** also stores them on the server. Orders, roster and factory settings are still browser-only.
 
 ---
 
@@ -76,7 +94,12 @@ One **DesignSpec** (`lib/design.ts`) drives everything: the 3D view, the flat pr
 | File | Role |
 | --- | --- |
 | `lib/design.ts` | DesignSpec (Zod schema), parts, cuts (`PRODUCTS`), palette, roster checks |
-| `lib/body.ts` | Parametric men's/women's garment with drape, folds and V/round neck; each part is its own surface with UVs; `partOutline` gives the cut-piece shape |
+| `lib/body.ts` | **Build-time only.** Parametric men's/women's set-in-sleeve jersey (round, V, polo, mandarin collars); each part its own surface with UVs; cut-piece outlines. Never shipped to the browser |
+| `scripts/build-models.ts` | `npm run models`: runs `lib/body.ts` and writes `public/models/*.nds` and `lib/generated/garment-data.json` |
+| `lib/nds.ts` | **NDS format** and `NDSLoader`: quantised geometry, deflate-compressed, AES-256-GCM encrypted |
+| `lib/garment.ts`, `lib/garment-data.ts` | Loads the jersey with NDSLoader (cached per fit and collar); cut-piece outlines from the generated data |
+| `app/api/designs`, `lib/server/design-store.ts` | Save/load backend: validated designs stored as JSON files (swap for a database later) |
+| `lib/svg-export.ts` | True-scale SVG export |
 | `lib/painter.ts` | Paints a part (fill, pattern, chest text, names/numbers) at any resolution |
 | `lib/overlays.ts` | Fabric.js artwork per part, rendered to transparent canvases |
 | `components/designer/JerseyViewer.tsx` | React Three Fiber viewer with click-to-select parts and venue backdrops |
@@ -101,9 +124,9 @@ One **DesignSpec** (`lib/design.ts`) drives everything: the 3D view, the flat pr
 
 ## Known limits (next steps)
 
-1. **Storage**: everything is in the browser. Next: Supabase (Postgres + Auth) for designs, rosters and multi-tenant factories.
+1. **Storage**: designs can be saved to the server (JSON files, no login). Orders, rosters and factory settings are still in the browser. Next: Postgres + auth so each factory only sees its own designs.
 2. **Payments**: UPI split per player with Razorpay is not wired yet.
 3. **Print resolution**: the browser makes up to 150 DPI. Next: a server print worker (skia-canvas, 300 DPI, ICC colour profiles).
 4. **Nesting**: packs each piece's bounding box (about 60–67% fabric use). Next: true-shape nesting (typically 75–80%).
-5. **3D model**: generated in code. Next: real garment models per cut from CLO3D / Style3D, keeping the same part names.
+5. **3D model**: generated in code at build time and shipped as encrypted `.nds`. The key has to reach the browser to draw the jersey, so this stops casual copying, not a determined reverse-engineer. Next: real garment models per cut from CLO3D / Style3D, converted to `.nds` with the same part names.
 6. **Language**: Tamil and Hindi UI (next-intl) and an LLM-based "describe your kit".

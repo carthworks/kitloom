@@ -1,4 +1,4 @@
-import { armpitV, partOutline } from "./body";
+import { armpitV, partOutline } from "./garment-data";
 import type { BodyType, PartId, Size } from "./design";
 
 /**

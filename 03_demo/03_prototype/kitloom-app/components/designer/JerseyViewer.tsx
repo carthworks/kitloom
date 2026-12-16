@@ -5,7 +5,7 @@ import { ContactShadows, OrbitControls } from "@react-three/drei";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { sportBackdrop } from "@/lib/backdrops";
 import * as THREE from "three";
-import { buildGarment, garmentBox } from "@/lib/body";
+import { garmentBox, loadGarment, type GarmentGeometry } from "@/lib/garment";
 import { PART_LABEL, collarOf, partsFor, sportOf, type DesignSpec, type PartId } from "@/lib/design";
 import { getOverlay, useOverlayVersion } from "@/lib/overlays";
 import { PART_SIZE, composePart, type PlayerText } from "@/lib/painter";
@@ -107,6 +107,9 @@ function Part({
     };
     paint();
     document.fonts?.ready.then(paint);
+    // repaint when an uploaded pattern tile finishes loading
+    window.addEventListener("kitloom:assets", paint);
+    return () => window.removeEventListener("kitloom:assets", paint);
   }, [canvas, texture, spec, id, player, overlayVersion, guides]);
 
   useEffect(() => () => texture.dispose(), [texture]);
@@ -174,6 +177,7 @@ function Garment({
   onSelect,
   interactive,
   guides,
+  geos,
 }: {
   spec: DesignSpec;
   player: PlayerText;
@@ -182,10 +186,8 @@ function Garment({
   onSelect: (id: PartId) => void;
   interactive: boolean;
   guides: boolean;
+  geos: GarmentGeometry;
 }) {
-  const neckStyle = collarOf(spec);
-  const geos = useMemo(() => buildGarment(spec.bodyType, neckStyle), [spec.bodyType, neckStyle]);
-  useEffect(() => () => Object.values(geos).forEach((g) => g.dispose()), [geos]);
   const bump = useKnitBump();
   useEffect(() => () => bump.dispose(), [bump]);
   const group = useRef<THREE.Group>(null);
@@ -279,7 +281,23 @@ export default function JerseyViewer({
   guides?: boolean;
 }) {
   const sport = sportOf(spec.productId);
-  const box = useMemo(() => garmentBox(spec.bodyType, collarOf(spec)), [spec.bodyType, spec.collar, spec.productId]); // eslint-disable-line react-hooks/exhaustive-deps
+  // the jersey model (.nds), loaded once per fit and collar
+  const collar = collarOf(spec);
+  const [model, setModel] = useState<{ key: string; geos: GarmentGeometry } | null>(null);
+  const [modelError, setModelError] = useState("");
+  useEffect(() => {
+    let live = true;
+    const key = `${spec.bodyType}-${collar}`;
+    setModelError("");
+    loadGarment(spec.bodyType, collar).then(
+      (geos) => live && setModel({ key, geos }),
+      (e) => live && setModelError(e instanceof Error ? e.message : "The 3D model could not be loaded"),
+    );
+    return () => {
+      live = false;
+    };
+  }, [spec.bodyType, collar]);
+  const box = useMemo(() => (model ? garmentBox(model.geos) : null), [model]);
   const [venueUrl, setVenueUrl] = useState<string | null>(null);
   useEffect(() => {
     setVenueUrl(venue ? sportBackdrop(sport).toDataURL("image/jpeg", 0.85) : null);
@@ -329,7 +347,9 @@ export default function JerseyViewer({
         />
         <directionalLight position={[-2.2, 0.9, 1.5]} intensity={0.55} color="#eaf1ff" />
         <directionalLight position={[-1.4, 1.8, -2.5]} intensity={0.85} color="#ffffff" />
+        {model && (
         <Garment
+          geos={model.geos}
           spec={spec}
           player={player}
           view={view}
@@ -338,8 +358,9 @@ export default function JerseyViewer({
           interactive={!!onSelect}
           guides={guides}
         />
-        <FitView box={box} />
-        <ContactShadows position={[0, box.min.y - 0.004, 0]} opacity={venueUrl ? 0.45 : 0.32} scale={2} blur={2.4} far={0.65} />
+        )}
+        {box && <FitView box={box} />}
+        {box && <ContactShadows position={[0, box.min.y - 0.004, 0]} opacity={venueUrl ? 0.45 : 0.32} scale={2} blur={2.4} far={0.65} />}
         <OrbitControls
           makeDefault
           enablePan={false}
@@ -349,6 +370,11 @@ export default function JerseyViewer({
           maxPolarAngle={Math.PI * 0.64}
         />
       </Canvas>
+      {!model && (
+        <div role="status" className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm font-medium text-gray-700">
+          <span className="rounded-full bg-white/90 px-4 py-2 shadow-sm">{modelError ? `3D model: ${modelError}` : "Loading 3D model…"}</span>
+        </div>
+      )}
     </div>
   );
 }

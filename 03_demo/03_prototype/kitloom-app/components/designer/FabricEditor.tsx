@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Canvas as FabricCanvas, FabricObject } from "fabric";
-import { partOutline } from "@/lib/body";
+import { partOutline } from "@/lib/garment-data";
 import { PART_LABEL, type DesignSpec, type PartId } from "@/lib/design";
 import { setOverlay } from "@/lib/overlays";
 import { PART_SIZE, composePart } from "@/lib/painter";
