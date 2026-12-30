@@ -63,7 +63,7 @@ export async function renderJerseyStills(
     if (k !== lastKey) {
       for (const p of parts) {
         const t = textures.get(p)!;
-        composePart(t.canvas, spec, p, overlays.get(p) ?? null, shot.player);
+        composePart(t.canvas, spec, p, overlays.get(p) ?? null, shot.player, { stitches: true });
         t.tex.needsUpdate = true;
       }
       lastKey = k;

@@ -232,7 +232,7 @@ export function composePart(
   part: PartId,
   overlay: CanvasImageSource | null,
   player: PlayerText,
-  opts: { guides?: boolean } = {},
+  opts: { guides?: boolean; stitches?: boolean } = {},
 ) {
   const ctx = canvas.getContext("2d");
   if (!ctx) return;
@@ -250,7 +250,110 @@ export function composePart(
     drawText(ctx, spec, player.name.toUpperCase(), w / 2, h * 0.27, h * 0.07);
     drawText(ctx, spec, player.number, w / 2, h * 0.5, h * 0.25);
   }
+  if (opts.stitches) drawStitches(ctx, part, spec.parts[part].base, w, h, sleeveOf(spec));
   if (opts.guides) drawGuides(ctx, part, w, h, sleeveOf(spec) === "cap" ? 0.45 : 1);
+}
+
+function hexLum(hex: string): number {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex);
+  if (!m) return 0.5;
+  const [r, g, b] = [parseInt(m[1], 16), parseInt(m[2], 16), parseInt(m[3], 16)].map((v) => v / 255);
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function stitchRow(
+  ctx: CanvasRenderingContext2D,
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  scale: number,
+  darkFabric: boolean,
+) {
+  const lw = Math.max(1.2, 1.8 * scale);
+  const dash = [6.5 * scale, 4.2 * scale];
+
+  // Subtle recessed needle-track groove
+  ctx.save();
+  ctx.setLineDash([]);
+  ctx.lineWidth = lw * 1.9;
+  ctx.strokeStyle = darkFabric ? "rgba(0,0,0,0.36)" : "rgba(15,23,42,0.11)";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  // Dashed polyester thread with subtle highlight
+  ctx.lineCap = "round";
+  ctx.setLineDash(dash);
+  ctx.lineWidth = lw;
+  ctx.strokeStyle = darkFabric ? "rgba(255,255,255,0.34)" : "rgba(15,23,42,0.32)";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+
+  ctx.lineWidth = lw * 0.55;
+  ctx.strokeStyle = darkFabric ? "rgba(255,255,255,0.22)" : "rgba(255,255,255,0.45)";
+  ctx.beginPath();
+  ctx.moveTo(x1, y1 - lw * 0.45);
+  ctx.lineTo(x2, y2 - lw * 0.45);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Realistic double-needle coverstitching & flatlock seam lines.
+ * Shown in the 3D viewer and posters only — never exported in factory print files.
+ */
+function drawStitches(
+  ctx: CanvasRenderingContext2D,
+  part: PartId,
+  baseHex: string,
+  w: number,
+  h: number,
+  sleeve: "short" | "cap" | "sleeveless",
+) {
+  const dark = hexLum(baseHex) < 0.42;
+  const s = Math.max(w, h) / 1024;
+
+  if (part === "front" || part === "back") {
+    // Twin-needle bottom hem coverstitch
+    stitchRow(ctx, 0, h * 0.962, w, h * 0.962, s, dark);
+    stitchRow(ctx, 0, h * 0.973, w, h * 0.973, s, dark);
+    // Subtle shoulder-seam topstitch near top edge
+    stitchRow(ctx, w * 0.12, h * 0.015, w * 0.88, h * 0.015, s * 0.85, dark);
+    return;
+  }
+
+  if (part === "sideLeft" || part === "sideRight") {
+    // Bottom hem coverstitch aligned with torso
+    stitchRow(ctx, 0, h * 0.954, w, h * 0.954, s, dark);
+    stitchRow(ctx, 0, h * 0.967, w, h * 0.967, s, dark);
+    // Twin vertical flatlock seams joining front & back panels
+    stitchRow(ctx, w * 0.055, 0, w * 0.055, h * 0.967, s * 0.85, dark);
+    stitchRow(ctx, w * 0.09, 0, w * 0.09, h * 0.967, s * 0.85, dark);
+    stitchRow(ctx, w * 0.91, 0, w * 0.91, h * 0.967, s * 0.85, dark);
+    stitchRow(ctx, w * 0.945, 0, w * 0.945, h * 0.967, s * 0.85, dark);
+    return;
+  }
+
+  if (part === "sleeveLeft" || part === "sleeveRight") {
+    // Classic double-needle athletic sleeve cuff coverstitch
+    const cuffBottom = sleeve === "cap" ? 0.45 : 0.985;
+    stitchRow(ctx, 0, h * (cuffBottom - 0.072), w, h * (cuffBottom - 0.072), s, dark);
+    stitchRow(ctx, 0, h * (cuffBottom - 0.046), w, h * (cuffBottom - 0.046), s, dark);
+    // Subtle underarm vertical seam
+    stitchRow(ctx, w * 0.012, 0, w * 0.012, h * cuffBottom, s * 0.8, dark);
+    stitchRow(ctx, w * 0.988, 0, w * 0.988, h * cuffBottom, s * 0.8, dark);
+    return;
+  }
+
+  if (part === "collar") {
+    // Collar rib binding topstitch
+    stitchRow(ctx, 0, h * 0.82, w, h * 0.82, s * 0.75, dark);
+    stitchRow(ctx, 0, h * 0.18, w, h * 0.18, s * 0.65, dark);
+  }
 }
 
 /**

@@ -53,7 +53,7 @@ const PROFILES: Record<BodyType, Profile> = {
       [ARMPIT, 0.262, 0.144],
     ],
     neck: [0.086, 0.074],
-    chest: 0.012,
+    chest: 0.011,
     shoulderSlope: 0.33,
     sleeve: { cap: 0.03, length: 0.17, rUp: 0.077, rZ: 0.069, cuffUp: 0.072, cuffZ: 0.064, angle1: 38, angle2: 38 },
   },
@@ -61,13 +61,13 @@ const PROFILES: Record<BodyType, Profile> = {
     height: 0.69,
     keys: [
       [0, 0.236, 0.13],
-      [0.32, 0.198, 0.12],
-      [0.54, 0.214, 0.134],
-      [0.68, 0.222, 0.142],
-      [ARMPIT, 0.214, 0.136],
+      [0.32, 0.204, 0.122],
+      [0.54, 0.218, 0.136],
+      [0.68, 0.224, 0.144],
+      [ARMPIT, 0.216, 0.136],
     ],
     neck: [0.08, 0.07],
-    chest: 0.034,
+    chest: 0.022,
     shoulderSlope: 0.34,
     sleeve: { cap: 0.028, length: 0.14, rUp: 0.067, rZ: 0.059, cuffUp: 0.063, cuffZ: 0.055, angle1: 40, angle2: 40 },
   },
@@ -197,10 +197,18 @@ function torsoSdf(b: Body, x: number, y: number, z: number) {
   const th = Math.atan2(x, z);
   const yy = y / b.H;
   let rzE = rz;
-  if (z > 0) {
-    const g = Math.exp(-(((yy - (b.AV - 0.08)) / 0.09) ** 2));
-    const bump = Math.exp(-(((th - 0.42) / 0.32) ** 2)) + Math.exp(-(((th + 0.42) / 0.32) ** 2));
-    rzE += b.p.chest * g * bump;
+  const frontMask = Math.max(0, Math.cos(th));
+  if (frontMask > 0) {
+    // Natural draped athletic chest/bust: one smooth, broad cloth contour bridging across
+    // the front (no unnatural twin cones), tapering softly down toward the waist.
+    const apex = b.AV - 0.1;
+    const dy = yy - apex;
+    // Asymmetric vertical spread: gentle slope above the chest, softer hanging drape below
+    const spread = dy < 0 ? 0.18 : 0.13;
+    const vCurve = Math.exp(-((dy / spread) ** 2));
+    // Broad unified front drape (slightly softer at the very center sternum so it feels organic)
+    const hCurve = Math.pow(frontMask, 1.35) * (0.94 + 0.06 * Math.sin(Math.min(Math.PI, Math.abs(th) * 2.2)));
+    rzE += b.p.chest * vCurve * hCurve;
   }
   // gentle drape: soft vertical flutes towards the hem, diagonal pulls below the armholes
   const side = Math.abs(Math.sin(th));
@@ -210,10 +218,15 @@ function torsoSdf(b: Body, x: number, y: number, z: number) {
   const n = 2.5;
   const q = Math.pow(Math.abs(x / rx) ** n + Math.abs(z / rzE) ** n, 1 / n);
   const col = (q - 1) * Math.min(rx, rzE) - folds;
-  const [nx, nz] = b.p.neck;
-  const dn = Math.max(0, Math.sqrt((x / nx) ** 2 + (z / nz) ** 2) - 1) * nx;
-  const cap = (y - (b.H - b.p.shoulderSlope * dn)) * 0.95;
-  return smax(smax(col, cap, 0.022), -(y + 0.03), 0.004);
+  const [nx] = b.p.neck;
+  // Smooth anatomical shoulder: no sharp kink at the collar, gentle trapezius slope along X,
+  // and a rounded front-to-back arch over the collarbone & upper back instead of a flat strip.
+  const dx = Math.abs(x) - nx * 0.92;
+  const sx = 0.5 * (dx + Math.hypot(dx, 0.04)); // C1-smooth distance past the neck
+  const zArch = 0.28 * (z * z) / (rzE + 0.04); // natural front-to-back shoulder rounding
+  const shoulderY = b.H - b.p.shoulderSlope * sx - zArch;
+  const cap = (y - shoulderY) * 0.92;
+  return smax(smax(col, cap, 0.058), -(y + 0.03), 0.004);
 }
 
 /** Radii of the (slightly flattened) sleeve at path length T. */
@@ -271,7 +284,7 @@ function bodySdf(b: Body, x: number, y: number, z: number) {
   if (!b.arms.length) return t;
   const a0 = armSdf(b, b.arms[0], x, y, z);
   const a1 = armSdf(b, b.arms[1], x, y, z);
-  return smin(smin(t, a0, 0.014), a1, 0.014);
+  return smin(smin(t, a0, 0.024), a1, 0.024);
 }
 
 /* ------------------------------------------------------------------ */

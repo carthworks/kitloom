@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { garmentBox, loadGarment, type GarmentGeometry } from "@/lib/garment";
 import { extractGlbGarment, resolveGlbUrl } from "@/lib/glb-garment";
 import { FOV, FitView } from "@/components/three/FitView";
+import { StudioAtmosphere } from "@/components/three/StudioAtmosphere";
 import { PART_LABEL, collarOf, partsFor, sleeveOf, sportOf, type DesignSpec, type PartId } from "@/lib/design";
 import { getOverlay, useOverlayVersion } from "@/lib/overlays";
 import { PART_SIZE, composePart, type PlayerText } from "@/lib/painter";
@@ -15,6 +16,43 @@ import { PART_SIZE, composePart, type PlayerText } from "@/lib/painter";
 export type View = "front" | "back" | "side";
 
 const NORMAL_SCALE = new THREE.Vector2(0.85, 0.85);
+
+type BreezeUniforms = {
+  uTime: { value: number };
+  uWind: { value: number };
+};
+
+/**
+ * Injects a lightweight GPU cloth-breeze vertex displacement into a Three.js material.
+ * Shoulders & collar stay pinned while the lower hem and sleeve cuffs flutter naturally in air gusts.
+ */
+function attachClothBreeze(mat: THREE.Material, uniforms: BreezeUniforms) {
+  mat.customProgramCacheKey = () => "kitloom-cloth-breeze-v1";
+  mat.onBeforeCompile = (shader) => {
+    shader.uniforms.uTime = uniforms.uTime;
+    shader.uniforms.uWind = uniforms.uWind;
+    shader.vertexShader =
+      "uniform float uTime;\nuniform float uWind;\n" +
+      shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+        if (uWind > 0.001) {
+          float hemPin = smoothstep(0.24, -0.36, transformed.y);
+          float sleevePin = smoothstep(0.20, 0.42, abs(transformed.x)) * smoothstep(0.30, -0.05, transformed.y);
+          float looseness = max(hemPin * hemPin, sleevePin * 0.85);
+          float gust = 0.62 + 0.38 * sin(uTime * 0.85 + 0.4) * sin(uTime * 0.37 + 1.3);
+          float amp = uWind * gust * looseness;
+          float w1 = sin(transformed.x * 7.2 - uTime * 2.8 + transformed.y * 3.4);
+          float w2 = sin(transformed.x * 15.5 + transformed.y * 10.5 - uTime * 4.8) * 0.35;
+          float w3 = cos(transformed.z * 9.0 - uTime * 3.1 + transformed.y * 4.0) * 0.4;
+          transformed.z += amp * (0.009 * w1 + 0.0045 * w2);
+          transformed.x += amp * (0.0045 * w3 + 0.0025 * sin(uTime * 2.1 + transformed.y * 4.5));
+          transformed.y += amp * 0.0018 * abs(w1);
+        }`,
+      );
+  };
+  mat.needsUpdate = true;
+}
 
 /** Catches malformed .glb files and cleanly falls back to the built-in .nds garment. */
 class GlbErrorBoundary extends Component<
@@ -76,6 +114,7 @@ function Part({
   onSelect,
   interactive,
   guides,
+  breezeUniforms,
   normalMap = null,
   aoMap = null,
   hasVertexColors,
@@ -89,6 +128,7 @@ function Part({
   onSelect: (id: PartId) => void;
   interactive: boolean;
   guides: boolean;
+  breezeUniforms: BreezeUniforms;
   normalMap?: THREE.Texture | null;
   aoMap?: THREE.Texture | null;
   hasVertexColors?: boolean;
@@ -96,8 +136,15 @@ function Part({
   const [hover, setHover] = useState(false);
   const overlayVersion = useOverlayVersion();
   const mat = useRef<THREE.MeshPhysicalMaterial>(null);
+  const backMat = useRef<THREE.MeshStandardMaterial>(null);
   const flash = useRef(0);
-  const useVColors = hasVertexColors ?? !!geometry.getAttribute("color");
+  const useVColors = hasVertexColors ?? !!geometry?.getAttribute?.("color");
+
+  // Attach GPU cloth-breeze vertex shader to both outer and inner shells so they move in lockstep
+  useEffect(() => {
+    if (mat.current) attachClothBreeze(mat.current, breezeUniforms);
+    if (backMat.current) attachClothBreeze(backMat.current, breezeUniforms);
+  }, [breezeUniforms]);
 
   // a short orange flash when a part is selected; colours stay true afterwards
   useEffect(() => {
@@ -132,7 +179,7 @@ function Part({
 
   useEffect(() => {
     const paint = () => {
-      composePart(canvas, spec, id, getOverlay(id), player, { guides });
+      composePart(canvas, spec, id, getOverlay(id), player, { guides, stitches: true });
       texture.needsUpdate = true;
     };
     paint();
@@ -190,6 +237,7 @@ function Part({
       {/* inside of the sublimated garment: the print shows through the thin fabric, a little darker */}
       <mesh geometry={geometry} receiveShadow>
         <meshStandardMaterial
+          ref={backMat}
           map={texture}
           color="#8c9198"
           bumpMap={bump}
@@ -213,6 +261,7 @@ function GlbGarment({
   onSelect,
   interactive,
   guides,
+  breeze,
   onBox,
 }: {
   url: string;
@@ -223,13 +272,20 @@ function GlbGarment({
   onSelect: (id: PartId) => void;
   interactive: boolean;
   guides: boolean;
+  breeze: boolean;
   onBox: (box: THREE.Box3) => void;
 }) {
   const gltf = useGLTF(url);
   const extracted = useMemo(() => extractGlbGarment(gltf.scene), [gltf.scene]);
   const bump = useKnitBump();
   const group = useRef<THREE.Group>(null);
+  const breezeUniforms = useMemo<BreezeUniforms>(() => ({ uTime: { value: 0 }, uWind: { value: breeze ? 1 : 0 } }), []);
   const target = view === "back" ? Math.PI : view === "side" ? Math.PI / 2.2 : 0;
+
+  useEffect(() => {
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    breezeUniforms.uWind.value = breeze && !reduced ? 1 : 0;
+  }, [breeze, breezeUniforms]);
 
   useEffect(() => {
     onBox(extracted.box);
@@ -244,10 +300,15 @@ function GlbGarment({
 
   useEffect(() => () => bump.dispose(), [bump]);
 
-  useFrame((_, dt) => {
+  useFrame((state, dt) => {
+    const t = state.clock.elapsedTime;
+    breezeUniforms.uTime.value = t;
     if (!group.current) return;
     const r = group.current.rotation;
     r.y += (target - r.y) * Math.min(1, dt * 6);
+    const w = breezeUniforms.uWind.value;
+    r.z = w * Math.sin(t * 0.95) * 0.014;
+    r.x = w * Math.sin(t * 0.68 + 1.1) * 0.01;
   });
 
   return (
@@ -263,6 +324,7 @@ function GlbGarment({
             normalMap={asset.normalMap}
             aoMap={asset.aoMap}
             hasVertexColors={asset.hasVertexColors}
+            breezeUniforms={breezeUniforms}
             spec={spec}
             player={player}
             selected={selected === id}
@@ -288,6 +350,7 @@ function Garment({
   onSelect,
   interactive,
   guides,
+  breeze,
   geos,
 }: {
   spec: DesignSpec;
@@ -297,35 +360,52 @@ function Garment({
   onSelect: (id: PartId) => void;
   interactive: boolean;
   guides: boolean;
+  breeze: boolean;
   geos: GarmentGeometry;
 }) {
   const bump = useKnitBump();
   useEffect(() => () => bump.dispose(), [bump]);
   const group = useRef<THREE.Group>(null);
+  const breezeUniforms = useMemo<BreezeUniforms>(() => ({ uTime: { value: 0 }, uWind: { value: breeze ? 1 : 0 } }), []);
   const target = view === "back" ? Math.PI : view === "side" ? Math.PI / 2.2 : 0;
 
-  useFrame((_, dt) => {
+  useEffect(() => {
+    const reduced = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    breezeUniforms.uWind.value = breeze && !reduced ? 1 : 0;
+  }, [breeze, breezeUniforms]);
+
+  useFrame((state, dt) => {
+    const t = state.clock.elapsedTime;
+    breezeUniforms.uTime.value = t;
     if (!group.current) return;
     const r = group.current.rotation;
     r.y += (target - r.y) * Math.min(1, dt * 6);
+    const w = breezeUniforms.uWind.value;
+    r.z = w * Math.sin(t * 0.95) * 0.014;
+    r.x = w * Math.sin(t * 0.68 + 1.1) * 0.01;
   });
 
   return (
     <group ref={group}>
-      {partsFor(spec).map((id) => (
-        <Part
-          key={id}
-          id={id}
-          geometry={geos[id]}
-          spec={spec}
-          player={player}
-          selected={selected === id}
-          bump={bump}
-          onSelect={onSelect}
-          interactive={interactive}
-          guides={guides}
-        />
-      ))}
+      {partsFor(spec).map((id) => {
+        const geo = geos[id];
+        if (!geo) return null;
+        return (
+          <Part
+            key={id}
+            id={id}
+            geometry={geo}
+            breezeUniforms={breezeUniforms}
+            spec={spec}
+            player={player}
+            selected={selected === id}
+            bump={bump}
+            onSelect={onSelect}
+            interactive={interactive}
+            guides={guides}
+          />
+        );
+      })}
     </group>
   );
 }
@@ -340,6 +420,7 @@ export default function JerseyViewer({
   autoRotate = false,
   venue = false,
   guides = false,
+  breeze = true,
 }: {
   spec: DesignSpec;
   player: PlayerText;
@@ -353,6 +434,8 @@ export default function JerseyViewer({
   venue?: boolean;
   /** Draw the standard print zones on the shirt (preview only). */
   guides?: boolean;
+  /** Gentle natural air-breeze cloth flutter and micro-sway (respects prefers-reduced-motion). */
+  breeze?: boolean;
 }) {
   const sport = sportOf(spec.productId);
   const collar = collarOf(spec);
@@ -403,6 +486,7 @@ export default function JerseyViewer({
       onSelect={onSelect ?? (() => {})}
       interactive={!!onSelect}
       guides={guides}
+      breeze={breeze}
     />
   ) : null;
 
@@ -462,6 +546,7 @@ export default function JerseyViewer({
                 onSelect={onSelect ?? (() => {})}
                 interactive={!!onSelect}
                 guides={guides}
+                breeze={breeze}
                 onBox={setGlbBox}
               />
             </Suspense>
@@ -470,10 +555,20 @@ export default function JerseyViewer({
           ndsGarment
         )}
         {box && <FitView box={box} />}
+        {box && (
+          <StudioAtmosphere
+            floorY={box.min.y}
+            venue={!!venueUrl}
+            breeze={breeze}
+            background={background}
+          />
+        )}
         {box && <ContactShadows position={[0, box.min.y - 0.004, 0]} opacity={venueUrl ? 0.45 : 0.32} scale={2} blur={2.4} far={0.65} />}
         <OrbitControls
           makeDefault
           enablePan={false}
+          enableDamping
+          dampingFactor={0.07}
           autoRotate={autoRotate}
           autoRotateSpeed={1.2}
           minPolarAngle={Math.PI * 0.28}
