@@ -101,6 +101,8 @@ export function KitGallery() {
       productId: kit.spec.productId,
       parts: kit.spec.parts,
       bodyType: kit.spec.bodyType,
+      collar: kit.spec.collar,
+      sleeve: kit.spec.sleeve,
       chestText: kit.spec.chestText,
       previewName: kit.spec.previewName,
       previewNumber: kit.spec.previewNumber,

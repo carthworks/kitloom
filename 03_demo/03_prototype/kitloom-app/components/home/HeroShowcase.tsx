@@ -24,8 +24,11 @@ export function HeroShowcase() {
   const update = useKitStore((s) => s.update);
   const [presetIdx, setPresetIdx] = useState(0);
   const [view, setView] = useState<View>("front");
+  const [bodyType, setBodyType] = useState<"male" | "female">("male");
+  const [venue, setVenue] = useState(true);
 
   const active = HERO_PRESETS[presetIdx];
+  const previewSpec = useMemo(() => ({ ...active.spec, bodyType }), [active.spec, bodyType]);
   const player = useMemo(
     () => ({ name: active.spec.previewName, number: active.spec.previewNumber }),
     [active.spec.previewName, active.spec.previewNumber],
@@ -37,7 +40,9 @@ export function HeroShowcase() {
       kitName: active.spec.kitName,
       productId: active.spec.productId,
       parts: active.spec.parts,
-      bodyType: active.spec.bodyType,
+      bodyType,
+      collar: active.spec.collar,
+      sleeve: active.spec.sleeve,
       chestText: active.spec.chestText,
       previewName: active.spec.previewName,
       previewNumber: active.spec.previewNumber,
@@ -49,7 +54,7 @@ export function HeroShowcase() {
   return (
     <div className="relative flex flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-[0_24px_60px_-20px_rgba(15,23,42,0.16)]">
       {/* Top Studio Bar */}
-      <div className="flex items-center justify-between border-b border-line/80 bg-white/90 px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line/80 bg-white/90 px-4 py-3">
         <div className="flex items-center gap-2">
           <span className="relative flex h-2.5 w-2.5">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-teal opacity-60" />
@@ -77,7 +82,47 @@ export function HeroShowcase() {
 
       {/* Interactive 3D Viewport */}
       <div className="relative h-[370px] w-full bg-[#ECEFF2] sm:h-[420px]">
-        <JerseyViewer spec={active.spec} player={player} view={view} background="#ECEFF2" autoRotate venue />
+        <JerseyViewer spec={previewSpec} player={player} view={view} background="#ECEFF2" autoRotate venue={venue} />
+
+        {/* Quick viewer toggles: Men/Women fit & Venue/Studio lighting */}
+        <div className="absolute left-3 right-3 top-3 z-10 flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-0.5 rounded-full border border-white/60 bg-white/85 p-0.5 shadow-xs backdrop-blur-sm" role="group" aria-label="Fit">
+            {(["male", "female"] as const).map((fit) => (
+              <button
+                key={fit}
+                type="button"
+                aria-pressed={bodyType === fit}
+                onClick={() => setBodyType(fit)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                  bodyType === fit ? "bg-ink text-white shadow-xs" : "text-slate-600 hover:text-ink"
+                }`}
+              >
+                {fit === "male" ? "Men" : "Women"}
+              </button>
+            ))}
+          </div>
+
+          <div className="flex items-center gap-0.5 rounded-full border border-white/60 bg-white/85 p-0.5 shadow-xs backdrop-blur-sm" role="group" aria-label="Backdrop lighting">
+            {(
+              [
+                { id: "venue", label: "Venue", value: true },
+                { id: "studio", label: "Studio", value: false },
+              ] as const
+            ).map((mode) => (
+              <button
+                key={mode.id}
+                type="button"
+                aria-pressed={venue === mode.value}
+                onClick={() => setVenue(mode.value)}
+                className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition-all ${
+                  venue === mode.value ? "bg-teal text-white shadow-xs" : "text-slate-600 hover:text-ink"
+                }`}
+              >
+                {mode.label}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* Subtle bottom-left technical spec badge */}
         <div className="pointer-events-none absolute bottom-3 left-3 flex flex-wrap items-center gap-1.5">
@@ -85,7 +130,7 @@ export function HeroShowcase() {
             {active.sport} · {active.cut}
           </span>
           <span className="rounded-full bg-ink/85 px-2.5 py-1 font-mono text-[11px] font-medium text-lime backdrop-blur-sm">
-            Print-ready pieces
+            {venue ? "Stadium lighting" : "Studio reflections"}
           </span>
         </div>
       </div>

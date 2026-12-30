@@ -34,6 +34,9 @@ export function SiteHeader() {
           <Link href="/#sports" className="transition-colors hover:text-ink">
             Sports
           </Link>
+          <Link href="/cap" className="transition-colors hover:text-ink">
+            Caps
+          </Link>
           <Link href="/#factories" className="transition-colors hover:text-ink">
             For factories
           </Link>

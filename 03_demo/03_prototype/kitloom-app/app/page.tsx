@@ -4,10 +4,33 @@ import { HeroShowcase } from "@/components/home/HeroShowcase";
 import { KitGallery } from "@/components/home/KitGallery";
 
 const METRICS = [
-  { value: "7 parts", label: "Click any part of the 3D jersey to style it" },
-  { value: "XS–3XL", label: "Every piece cut at each player's own size" },
-  { value: "1 plan", label: "Pieces nested on the factory's fabric roll" },
-  { value: "1 poster", label: "Squad lineup with every name & number" },
+  { value: "24 cuts", label: "Men's & women's fits across 4 collars & 3 sleeve styles" },
+  { value: "7 parts", label: "Click any panel on the live 3D jersey to style it" },
+  { value: "XS–3XL", label: "Every piece graded and nested on your fabric roll" },
+  { value: "Jerseys + Caps", label: "3D kit studio, 6-panel caps & squad lineup poster" },
+];
+
+const STUDIO_HIGHLIGHTS = [
+  {
+    tag: "Materials",
+    title: "Realistic fabric & stitching",
+    body: "Micro-knit polyester bump texture, PBR fabric sheen, and double-needle coverstitching & flatlock seams (preview only—never printed).",
+  },
+  {
+    tag: "Atmosphere",
+    title: "Studio & stadium lighting",
+    body: "Switch between softbox IBL with planar floor reflections and blurred sport venues with volumetric floodlights, drifting particles, and gentle cloth breeze.",
+  },
+  {
+    tag: "Geometry",
+    title: "24 contoured cuts",
+    body: "Anatomical men's and women's drape across Round, V-neck, Polo, and Mandarin collars paired with Short, Cap, or Sleeveless cuts.",
+  },
+  {
+    tag: "Export",
+    title: "Precision design tools",
+    body: "Seamless whole-kit 2–3 colour gradients, custom repeating pattern tiles, Fabric.js logos/text, placement guides, and true-scale 1 cm SVG export.",
+  },
 ];
 
 const NEW_TOOLS = [
@@ -28,51 +51,51 @@ const NEW_TOOLS = [
 ];
 
 const SPORTS = [
-  { name: "Cricket", detail: "Round-neck & collared · 160 GSM dot-knit", tag: "Most popular" },
+  { name: "Cricket", detail: "Round, Polo & Mandarin · 160 GSM dot-knit", tag: "Most popular" },
   { name: "Kabaddi", detail: "Reinforced sleeveless · 180 GSM interlock", tag: "Heavy duty" },
-  { name: "Football", detail: "Athletic V-neck · 150 GSM micro-mesh", tag: "Breathable" },
+  { name: "Football", detail: "Athletic V-neck & cap sleeve · 150 GSM micro-mesh", tag: "Breathable" },
   { name: "Esports", detail: "Full-bleed art · 165 GSM dry-fit", tag: "Zero fade" },
   { name: "Volleyball", detail: "Lightweight stretch · 155 GSM jacquard", tag: "Pro cut" },
-  { name: "Corporate league", detail: "Sponsor-ready chest & sleeve zones", tag: "Fast batch" },
+  { name: "Corporate league", detail: "Polo & round sponsor-ready cuts · 160 GSM", tag: "Fast batch" },
 ];
 
 const STEPS = [
   {
     n: "01",
     title: "Design in live 3D",
-    body: "Pick a cut and a men's or women's fit, then click any part—front, back, sleeves, side panels, collar—to change its colour, pattern or gradient, or add images, logos and text.",
+    body: "Pick from 4 collars, 3 sleeve cuts and men's or women's fit, then click any part to apply seamless gradients, custom pattern tiles, logos, text and placement guides.",
     badge: "3D Studio",
   },
   {
     n: "02",
     title: "Collect sizes on WhatsApp",
-    body: "Share a single team link. Every player enters their own name, jersey number, and size—and pays their individual share via UPI.",
+    body: "Share a single WhatsApp roster link. Add players or import CSV, track payments, catch duplicate numbers and missing sizes, and preview every player's back.",
     badge: "Zero chasing",
   },
   {
     n: "03",
     title: "Print-ready files to factory",
-    body: "Once the captain approves, the factory gets a cutting plan: every piece at each player's size, nested on their roll, with print sheets, a cut list and a size breakdown.",
+    body: "Once the captain approves, the factory gets a cutting plan: every piece at each player's size, nested on their roll, with print sheets, CorelDRAW cutting_map.svg, cut_list.csv and a size breakdown.",
     badge: "Cutting plan",
   },
 ];
 
 const FACTORY_FEATURES = [
   {
-    title: "White-label on your website",
-    body: "Embed the 3D configurator on your domain or Shopify store with your own pricing tiers, GST, delivery dates, and printable palette.",
+    title: "White-label & embeddable viewer",
+    body: "Custom branding, pricing tiers, GST, delivery dates, printable palette, and ?mode=viewer&embed=1 embeds for your website or Shopify store.",
   },
   {
     title: "Drop-in CLO3D & Blender .glb cuts",
-    body: "Drop real cloth-simulated .glb jerseys into public/models/ with baked Normal & AO maps—all 7 printable parts stay clickable and live-editable.",
+    body: "Drop cloth-simulated .glb jerseys into public/models/ with baked Normal & AO maps—with 24 built-in encrypted .nds variants ready as fallback.",
   },
   {
-    title: "Cutting plan and fabric costing",
-    body: "Graded pieces for every player (XS–3XL), nested on your roll width. Metres, fabric cost, print sheets with cut lines, a CorelDRAW cutting map and a cut list.",
+    title: "Cutting plan, costing & true-scale SVG",
+    body: "Graded XS–3XL pieces nested on your roll width with fabric metres/cost, print sheets ZIP, CorelDRAW cutting_map.svg, and 1 unit = 1 cm SVG export.",
   },
   {
     title: "Built for Indian clusters",
-    body: "Designed around how sublimation units in Tiruppur, Ludhiana, Jalandhar and Meerut work—zero CorelDRAW redraws from captain approval to print.",
+    body: "Designed around Tiruppur, Ludhiana, Jalandhar, and Meerut sublimation workflows—zero CorelDRAW redraws from captain approval to print.",
   },
 ];
 
@@ -109,8 +132,7 @@ export default function Home() {
             </h1>
 
             <p className="m-0 max-w-[540px] text-lg leading-relaxed text-slate-600">
-              Customize colours, Indian-inspired patterns, crests, names, and numbers in seconds. Share one WhatsApp
-              link for sizes—and your factory gets every piece at each player&apos;s size, ready to print and cut.
+              Design in live 3D with realistic knit fabric, coverstitching, subtle cloth breeze, and 4 collars × 3 sleeve cuts in men&apos;s and women&apos;s fit. Collect sizes with one WhatsApp link, design matching 3D caps, and send nested cutting plans straight to your factory.
             </p>
 
             <div className="flex flex-wrap items-center gap-3.5 pt-1">
@@ -148,7 +170,7 @@ export default function Home() {
                     clipRule="evenodd"
                   />
                 </svg>
-                Squad poster to share
+                Men&apos;s &amp; women&apos;s fits (24 cuts)
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <svg className="h-4 w-4 text-teal" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -158,7 +180,17 @@ export default function Home() {
                     clipRule="evenodd"
                   />
                 </svg>
-                Men&apos;s &amp; women&apos;s fit
+                Jerseys + 3D caps
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <svg className="h-4 w-4 text-teal" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                  <path
+                    fillRule="evenodd"
+                    d="M16.704 5.29a1 1 0 0 1 .006 1.414l-7.25 7.333a1 1 0 0 1-1.42 0l-3.25-3.287a1 1 0 1 1 1.42-1.408l2.54 2.57 6.54-6.616a1 1 0 0 1 1.414-.006Z"
+                    clipRule="evenodd"
+                  />
+                </svg>
+                Squad poster to share
               </span>
             </div>
           </div>
@@ -182,10 +214,37 @@ export default function Home() {
         </div>
       </section>
 
+      {/* 3D STUDIO ENGINE HIGHLIGHTS */}
+      <section className="border-b border-line bg-chalk">
+        <div className="mx-auto max-w-[1280px] px-6 py-16 sm:px-8">
+          <div className="max-w-2xl">
+            <span className="font-mono text-xs font-semibold tracking-widest text-teal uppercase">3D Studio Engine</span>
+            <h2 className="mt-2 text-3xl font-bold tracking-tight text-ink sm:text-4xl">
+              Built to look like real kit—and print with zero guesswork
+            </h2>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {STUDIO_HIGHLIGHTS.map((item) => (
+              <div
+                key={item.title}
+                className="flex flex-col gap-2.5 rounded-2xl border border-slate-200/90 bg-white p-5 transition-all hover:border-teal/40 hover:shadow-md"
+              >
+                <span className="self-start rounded-full bg-teal-soft px-2.5 py-0.5 font-mono text-[11px] font-semibold text-teal-dark uppercase">
+                  {item.tag}
+                </span>
+                <h3 className="m-0 text-base font-bold tracking-tight text-ink">{item.title}</h3>
+                <p className="m-0 text-sm leading-relaxed text-slate-600">{item.body}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* INTERACTIVE KIT GALLERY */}
       <KitGallery />
 
-      {/* NEW TOOLS: CUTTING PLAN + LINEUP POSTER */}
+      {/* NEW TOOLS: CUTTING PLAN + LINEUP POSTER + 3D CAPS */}
       <section id="tools" className="mx-auto max-w-[1280px] px-6 pb-20 sm:px-8">
         <span className="font-mono text-xs font-semibold tracking-widest text-teal uppercase">Beyond the design</span>
         <h2 className="mt-2 max-w-2xl text-3xl font-bold tracking-tight text-ink sm:text-4xl">From 3D design to the cutting table—and the team group chat</h2>
@@ -214,6 +273,27 @@ export default function Home() {
             </Link>
           ))}
         </div>
+
+        <Link
+          href="/cap"
+          className="group mt-6 flex flex-col items-start justify-between gap-6 rounded-3xl border border-slate-200 bg-white p-7 shadow-[0_16px_40px_-24px_rgba(15,23,42,0.2)] transition-all hover:-translate-y-0.5 hover:border-ink md:flex-row md:items-center sm:p-8"
+        >
+          <div className="flex max-w-3xl flex-col gap-2.5">
+            <span className="self-start rounded-full bg-orange-100 px-2.5 py-1 text-xs font-semibold text-orange-800">
+              Headwear · 3D Cap Studio
+            </span>
+            <h3 className="m-0 text-2xl font-bold tracking-tight text-ink">
+              Design matching 6-panel team caps in 3D
+            </h3>
+            <p className="m-0 text-[15px] leading-relaxed text-slate-600">
+              Snapback or closed-back models—click any panel, brim, button, or strap to set colours and patterns, add a front logo and embroidered front/back text, pick stitching and eyelet colours, and export a crisp PNG.
+            </p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-white transition-all group-hover:bg-teal-dark">
+            Open 3D cap designer
+            <span aria-hidden="true">→</span>
+          </span>
+        </Link>
       </section>
 
       {/* HOW IT WORKS */}
@@ -436,6 +516,11 @@ export default function Home() {
                 <li>
                   <Link href="/factory" className="hover:text-teal-dark">
                     Factory Dashboard
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/factory/settings" className="hover:text-teal-dark">
+                    Factory Settings
                   </Link>
                 </li>
               </ul>

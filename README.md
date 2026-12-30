@@ -36,6 +36,7 @@ Factories can put the designer on their own website under their own name (white-
 ```bash
 cd 03_demo/03_prototype/kitloom-app
 npm install
+npm run models   # builds the encrypted 3D models (public/models/*.nds); already included, re-run after changing lib/body.ts or the key
 npm run dev
 # open http://localhost:3000
 ```
@@ -50,8 +51,8 @@ Needs Node.js 20 or newer. `npm run build` downloads Google Fonts (`next/font`),
 
 | Page | What you can do |
 | --- | --- |
-| `/` | Homepage: live 3D hero over a blurred venue, kit gallery, the cutting plan and lineup poster, how it works, sports, factory section |
-| `/design` | **3D designer.** Men's and women's fit on a body-shaped jersey built from 7 parts (front, back, 2 side panels, 2 sleeves, collar). Click a part to select it, then use the tabs: **Design** (picture templates such as Cross, City, Tackle, Nou Camp, plus "describe your kit"), **Colors**, **Text** (font and colours for names/numbers), **Logos** (Fabric.js editor: image fill, logos and text on any part, with a cut-piece guide), and **Pattern**, **Gradient**, **Names & #**. Cuts: cricket, football (V-neck), kabaddi (sleeveless), volleyball, esports, corporate. Blurred venue background per sport. Undo/redo, autosave, WhatsApp share |
+| `/` | Homepage: live 3D hero (with Men/Women fit & Venue/Studio lighting toggles), 3D studio highlights, kit gallery, cutting plan, lineup poster, 3D cap designer callout, how it works, sports, factory section |
+| `/design` | **3D designer.** 24 built-in men's and women's contoured cuts (4 collars: Round, V-neck, Polo, Mandarin × 3 sleeve cuts: Short, Cap, Sleeveless) built from 7 parts (front, back, 2 side panels, 2 sleeves, collar). PBR studio/stadium atmosphere (`StudioAtmosphere`), subtle cloth breeze, micro-knit bump texture, preview-only coverstitching, and a **Placement guides** toggle. Click a part to select it, then use the tabs: **Design** (picture templates such as Cross, City, Tackle, Nou Camp, plus "describe your kit"), **Colors**, **Text** (font and colours for names/numbers), **Logos** (Fabric.js editor: image fill, logos and text on any part, with a cut-piece guide), and **Pattern**, **Gradient**, **Names & #**. Cuts: cricket, football (V-neck), kabaddi (sleeveless), volleyball, esports, corporate. Undo/redo, autosave, WhatsApp share |
 | `/roster` | Player table (name, number, size, phone, paid), CSV import, WhatsApp size link, size summary, duplicate-number and missing-size checks, back preview per player |
 | `/approve` | Captain approval: front and back, fit, sizes, price, total with GST, delivery dates, note to the factory |
 | `/poster` | **Team lineup poster**: the kit's front plus every player's back in 3D with their own name and number, over the sport's venue. Square, Instagram portrait and story sizes; download PNG or share to WhatsApp/Instagram |
@@ -74,7 +75,9 @@ Needs Node.js 20 or newer. `npm run build` downloads Google Fonts (`next/font`),
 
 | Feature | Where |
 | --- | --- |
-| **Sleeves & Collars** | Toolbar: Short, Cap, or Sleeveless cuts; Round, V-neck, Polo, and Mandarin collars |
+| **Collars & Sleeves** | Toolbar: Round, V-neck, Polo, or Mandarin collars × Short, Cap, or Sleeveless cuts (24 encrypted `.nds` variants across Men's & Women's fits) |
+| **3D studio & cloth realism** | Live 3D viewport: PBR softbox IBL, studio planar floor reflections (`MeshReflectorMaterial`), volumetric stadium/studio light beams, GPU-instanced air particles, subtle GPU cloth-breeze animation (`prefers-reduced-motion` aware), procedural micro-knit bump & sheen, and preview-only double-needle coverstitching & flatlock seams |
+| **Placement guides** | Toolbar toggle overlays dashed chest logo, front number, back name/number, and sleeve patch guides in the 3D preview only (never printed) |
 | **Gradients** | Gradient tab: 2 or 3 colours, linear (any angle) or radial; **Whole kit, seamless** flows across front, back, side panels, and sleeves |
 | **Your own pattern** | Pattern tab: upload a repeating tile (PNG/JPG) with scale and angle controls |
 | **Save & Open** | Header: saves the design to the backend (`/api/designs`) to load or delete anytime |
@@ -93,11 +96,15 @@ One **DesignSpec** (`lib/design.ts`) drives everything: the 3D view, the flat pr
 | File | Role |
 | --- | --- |
 | `lib/design.ts` | DesignSpec (Zod schema), parts, cuts (`PRODUCTS`), palette, roster checks |
-| `lib/garment.ts` | Loads built-in encrypted `.nds` jersey models per fit, collar, and sleeve |
+| `lib/body.ts` | **Build-time only.** Parametric contoured men's/women's jersey with smooth shoulders and natural chest drape across 4 collars × 3 sleeve cuts (24 `.nds` models); each part its own surface with UVs and cut-piece outlines. Never shipped to the browser |
+| `lib/garment.ts`, `lib/garment-data.ts` | Loads built-in encrypted `.nds` jersey models per fit, collar, and sleeve; cut-piece outlines from generated data |
 | `lib/glb-garment.ts` | Resolves drop-in CLO3D / Blender `.glb` models in `public/models/`, maps meshes to the 7 parts, normalizes scale, and preserves baked `normalMap` / `aoMap` |
-| `lib/painter.ts` | Paints a part (fill, pattern, chest text, names/numbers, optional print-zone guides) at any resolution |
+| `lib/cap.ts`, `lib/cap-model.ts`, `components/cap/CapViewer.tsx` | 6-panel 3D cap spec, build-time mesh generator (`cap-snapback.nds`, `cap-closed.nds`), and 3D cap viewer |
+| `lib/painter.ts` | Paints a part (fill, pattern, seamless whole-kit gradients, chest text, names/numbers, and preview-only coverstitching & placement guides) at any resolution |
 | `lib/overlays.ts` | Fabric.js artwork per part, rendered to transparent canvases |
-| `components/designer/JerseyViewer.tsx` | React Three Fiber viewer with `useGLTF` `.glb` support (automatic `.nds` fallback), click-to-select parts, soft shadows, and venue backdrops |
+| `components/designer/JerseyViewer.tsx` | React Three Fiber viewer with `useGLTF` `.glb` support (automatic `.nds` fallback), GPU cloth-breeze vertex shader, micro-knit bump & PBR sheen, click-to-select parts, soft shadows, and studio/venue backdrops |
+| `components/three/StudioAtmosphere.tsx` | PBR softbox `<Environment>` IBL, studio planar floor reflections (`MeshReflectorMaterial`), Fresnel volumetric light beams, and GPU-instanced atmospheric particles |
+| `components/three/FitView.tsx` | Auto-frames camera distance to fit `.nds` and `.glb` garments |
 | `components/designer/FabricEditor.tsx` | Fabric.js 2D editor for the selected part |
 | `components/designer/ToolPanels.tsx` | Designer tabs and panels |
 | `lib/backdrops.ts` | Blurred venue scenes per sport, drawn in code |
@@ -129,9 +136,9 @@ KitLoom supports real cloth-simulated **CLO3D**, **Style3D**, or **Blender** `.g
 
 ## Known limits (next steps)
 
-1. **Storage**: everything is in the browser. Next: Supabase (Postgres + Auth) for designs, rosters and multi-tenant factories.
+1. **Storage**: designs can be saved to the server (`/api/designs`, JSON files, no login). Orders, rosters and factory settings are still in the browser. Next: Supabase (Postgres + Auth) for multi-tenant factories, orders and rosters.
 2. **Payments**: UPI split per player with Razorpay is not wired yet.
 3. **Print resolution**: the browser makes up to 150 DPI. Next: a server print worker (skia-canvas, 300 DPI, ICC colour profiles).
 4. **Nesting**: packs each piece's bounding box (about 60–67% fabric use). Next: true-shape nesting (typically 75–80%).
-5. **3D model assets**: `.glb` loader (`useGLTF`) with baked Normal/AO map support is ready; drop production CLO3D / Style3D `.glb` cuts into `public/models/` to replace the built-in `.nds` fallback meshes.
+5. **3D model assets**: `useGLTF` `.glb` loading with baked Normal and AO map support is ready; drop production CLO3D / Style3D / Blender `.glb` cuts into `public/models/` to replace the 24 built-in encrypted `.nds` fallback meshes. The browser key for `.nds` stops casual copying, not a determined reverse-engineer.
 6. **Language**: Tamil and Hindi UI (next-intl) and an LLM-based "describe your kit".
